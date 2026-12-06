@@ -118,33 +118,64 @@
         kind: 'task',
         title: 'Jak funguje RSA',
         points: 10,
-        hints: ['Šifruje se vzorcem c = m^e mod n. Do kalkulačky dej 4, 3 a 55.', 'Rozšifruje se vzorcem m = c^d mod n, tedy 9^27 mod 55.'],
+        hints: [
+          '4³ znamená 4 · 4 · 4. Nejdřív 4 · 4 = 16, pak 16 · 4.',
+          '64 : 55 = 1 a zbude 9.',
+          'Do kalkulačky napiš 9 do prvního políčka, 27 do malého políčka nahoře a 55 za slovo „mod“.'
+        ],
         render: function (b, api) {
+          var tag = function (pub) { return pub ? '<span class="tag pub">📢 veřejné</span>' : '<span class="tag priv">🤫 tajné</span>'; };
           b.innerHTML =
-            '<p>Takhle si Bára vyrobí klíče RSA (na malých číslech, aby se to dalo spočítat):</p>' +
-            '<ol class="steps-list">' +
-            '<li>Vybere dvě <b>tajná</b> prvočísla: <span class="mono">p = 5, q = 11</span>.</li>' +
-            '<li>Vynásobí je: <span class="mono">n = 5 · 11 = 55</span>. Číslo n je <b>veřejné</b>.</li>' +
-            '<li>Spočítá <span class="mono">φ = (p − 1) · (q − 1) = 4 · 10 = 40</span>. To je <b>tajné</b>.</li>' +
-            '<li>Vybere veřejný exponent <span class="mono">e = 3</span>.</li>' +
-            '<li>Najde tajné číslo d, pro které platí <span class="mono">e · d mod φ = 1</span>. Tady <span class="mono">d = 27</span>, protože 3 · 27 = 81 a 81 mod 40 = 1.</li></ol>' +
-            '<div class="keys"><div class="key pub">🔓 Veřejný klíč<br><b class="mono">n = 55, e = 3</b></div><div class="key priv">🔑 Soukromý klíč<br><b class="mono">d = 27</b></div></div>' +
-            '<div class="callout"><b>Zašifrování</b> čísla m: <span class="mono">c = m<sup>e</sup> mod n</span><br><b>Rozšifrování</b>: <span class="mono">m = c<sup>d</sup> mod n</span><br>' +
-            'Příklad: 2³ mod 55 = <b>8</b> a zpátky 8²⁷ mod 55 = <b>2</b>. ✓</div>' +
-            '<p>Mocniny jako 8²⁷ jsou obrovské, proto máš kalkulačku:</p><div class="cc"></div><div class="qa"></div><div class="qb"></div>';
+            '<p>Teď uvidíš, jak se z prvočísel vyrobí <b>zámek</b> (veřejný klíč) a <b>klíček</b> (soukromý klíč). ' +
+            'Proč to funguje, se učí až na vysoké škole. Ty potřebuješ jen umět <b>dosadit čísla</b>.</p>' +
+
+            '<h3>🏭 Část 1: Bára vyrábí klíče</h3>' +
+            '<ol class="rsa-make">' +
+            '<li><div><b>Vybere dvě prvočísla</b> ' + tag(false) + '</div><div class="mono">p = 5, q = 11</div></li>' +
+            '<li><div><b>Vynásobí je</b> ' + tag(true) + '</div><div class="mono">n = 5 · 11 = 55</div></li>' +
+            '<li><div><b>Spočítá pomocné číslo φ</b> (čti „fí“) ' + tag(false) + '</div><div>Od obou prvočísel odečte 1 a vynásobí: <span class="mono">(5 − 1) · (11 − 1) = 4 · 10 = 40</span></div></li>' +
+            '<li><div><b>Vybere číslo e</b> ' + tag(true) + '</div><div class="mono">e = 3</div></li>' +
+            '<li><div><b>Najde číslo d</b> ' + tag(false) + '</div><div>Hledá takové d, aby <span class="mono">e · d</span> po dělení číslem φ dalo zbytek 1: ' +
+            '<span class="mono">3 · 27 = 81 = 2 · 40 + 1</span>, takže <span class="mono">d = 27</span>.</div></li></ol>' +
+            '<div class="keys"><div class="key pub">🔓 Zámek (veřejný klíč)<br><b class="mono">n = 55, e = 3</b><br><span class="small">dostane ho kdokoli</span></div>' +
+            '<div class="key priv">🔑 Klíček (soukromý klíč)<br><b class="mono">d = 27</b><br><span class="small">má jen Bára</span></div></div>' +
+
+            '<h3>⚙️ Část 2: Jak se šifruje a rozšifrovává</h3>' +
+            '<p>Zpráva je číslo (třeba 2). Šifrování i rozšifrování dělají totéž: <b>umocní číslo</b> a vezmou <b>zbytek po dělení n</b>. Liší se jen tím, na kolikátou se umocňuje:</p>' +
+            '<div class="machine">' +
+            '<div class="m-num">2<span>zpráva</span></div>' +
+            '<div class="m-box pub">🔓 na <b>3.</b> (e)<br>zbytek po dělení <b>55</b><span class="mono">2³ = 2 · 2 · 2 = 8<br>8 : 55 → zbytek 8</span></div>' +
+            '<div class="m-num">8<span>šifra</span></div>' +
+            '<div class="m-box priv">🔑 na <b>27.</b> (d)<br>zbytek po dělení <b>55</b><span class="mono">8²⁷ mod 55 = 2</span></div>' +
+            '<div class="m-num">2<span>zpráva zpátky</span></div></div>' +
+            '<p>Zápis <span class="mono">mod 55</span> znamená „zbytek po dělení 55“ (znáš ho z ciferníku). Číslo 8²⁷ má 25 číslic, to ručně nespočítá nikdo. Proto máš <b>kalkulačku zbytků</b>:</p>' +
+            '<div class="cc"></div>' +
+
+            '<h3>✏️ Část 3: Teď ty</h3>' +
+            '<p>Pošli Báře zprávu <b>4</b>. Zašifruj ji jejím zámkem (e = 3, n = 55) ve dvou krocích:</p>' +
+            '<div class="qa"></div><div class="qb"></div><div class="qc"></div>';
           u.modCalc(b.querySelector('.cc'), 8, 27, 55);
           u.answer(b.querySelector('.qa'), {
-            label: 'Zašifruj číslo <b>4</b> veřejným klíčem (n = 55, e = 3). Výsledek c =',
+            label: '<b>Krok 1:</b> umocni 4 na třetí, tedy 4³ = 4 · 4 · 4 =',
             numeric: true,
-            check: function (v) { return u.int(v) === u.modpow(4, 3, 55) || 'Spočítej 4³ mod 55.'; },
-            success: 'Správně: 4³ = 64 a 64 mod 55 = 9.',
+            check: function (v) { return u.int(v) === 64 || 'Spočítej 4 · 4 · 4.'; },
+            success: 'Správně, 4³ = 64.',
             onOk: function () {
               u.answer(b.querySelector('.qb'), {
-                label: 'Teď ověř, že to funguje: rozšifruj <b>9</b> soukromým klíčem (d = 27). Vyjde m =',
+                label: '<b>Krok 2:</b> kolik zbude, když 64 vydělíš 55? Tedy 64 mod 55 =',
                 numeric: true,
-                check: function (v) { return u.int(v) === u.modpow(9, 27, 55) || 'Spočítej 9²⁷ mod 55.'; },
-                success: 'Vyšla zase čtyřka. Soukromý klíč zprávu opravdu odemkl.',
-                onOk: api.complete
+                check: function (v) { return u.int(v) === 9 || 'Kolikrát se 55 vejde do 64 a kolik zbude?'; },
+                success: 'Správně! Zašifrovaná zpráva je <b>9</b>. Kdo nemá klíček, nepozná, že to byla čtyřka.',
+                onOk: function () {
+                  u.answer(b.querySelector('.qc'), {
+                    label: '<b>Krok 3:</b> teď jsi Bára. Rozšifruj 9 klíčkem d = 27, tedy spočítej <span class="mono">9²⁷ mod 55</span>. ' +
+                      'Do kalkulačky výše napiš <b>9</b>, nahoru <b>27</b> a za „mod“ <b>55</b>. Vyjde:',
+                    numeric: true,
+                    check: function (v) { return u.int(v) === u.modpow(9, 27, 55) || 'Zkontroluj, že máš v kalkulačce 9, 27 a 55.'; },
+                    success: 'Vyšla zase <b>4</b>! Zámek zprávu zašifroval a jen klíček ji umí rozšifrovat. Přesně takhle funguje RSA.',
+                    onOk: api.complete
+                  });
+                }
               });
             }
           });

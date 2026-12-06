@@ -37,7 +37,7 @@ Každý úkol dává body (celkem 215). Nápověda stojí 3 body (úkol ale dá 
 **Kapitola 3**
 - 13 × 17 = `221`; 323 = `17 × 19`
 - 23 mod 6 = `5`; 100 mod 7 = `2`
-- RSA (n = 55, e = 3, d = 27): zašifrování 4 → `9`, rozšifrování 9 → `4`
+- RSA (n = 55, e = 3, d = 27): 4³ = `64`, 64 mod 55 = `9` (zašifrovaná zpráva), 9²⁷ mod 55 = `4` (rozšifrování na kalkulačce)
 - Trezor: n = 91 = `7 × 13`, φ = `72`, d = `29`, zpráva `76 · 51 · 63 · 44` → 20, 25, 7, 18 → **`TYGR`**
 
 **Kapitola 4**

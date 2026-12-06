@@ -156,7 +156,7 @@
       '<sup><input inputmode="numeric" aria-label="mocnina" class="c-b"></sup>' +
       '<span>mod</span><input inputmode="numeric" aria-label="modulo" class="c-n">' +
       '<span>=</span><output class="c-r">?</output></div>' +
-      '<div class="calc-note">číslo<sup>mocnina</sup> mod n = zbytek po dělení čísla<sup>mocnina</sup> číslem n</div></div>');
+      '<div class="calc-note">Do prvního políčka napiš <b>číslo</b>, do malého políčka nahoře <b>na kolikátou</b> ho umocnit a za „mod“ <b>čím dělit</b>. Za rovnítkem uvidíš zbytek.</div></div>');
     var ia = w.querySelector('.c-a'), ib = w.querySelector('.c-b'), inn = w.querySelector('.c-n'), out = w.querySelector('.c-r');
     ia.value = a == null ? '' : a; ib.value = b == null ? '' : b; inn.value = n == null ? '' : n;
     function upd() {

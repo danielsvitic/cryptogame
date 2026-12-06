@@ -289,3 +289,25 @@ td.nums { font-size: .8rem; word-break: break-all; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* RSA: výroba klíčů a „stroj“ na šifrování */
+.rsa-make { padding-left: 1.4em; margin: 8px 0; }
+.rsa-make li { background: #0d1730; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
+.rsa-make li > div + div { margin-top: 2px; color: var(--muted); }
+.rsa-make .mono { color: var(--text); }
+.tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; margin-left: 4px; vertical-align: 1px; }
+.tag.pub { background: rgba(34, 211, 238, .15); color: var(--accent); }
+.tag.priv { background: rgba(248, 113, 113, .15); color: var(--bad); }
+.machine { display: flex; align-items: stretch; gap: 6px; margin: 12px 0; flex-wrap: wrap; }
+.m-num { flex: 0 0 auto; min-width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 700 1.8rem var(--mono); color: var(--warn); }
+.m-num span { font: .75rem system-ui, sans-serif; color: var(--muted); }
+.m-box { flex: 1 1 150px; border-radius: 12px; padding: 8px 10px; background: #0d1730; border: 1px solid var(--line); font-size: .92rem; text-align: center; }
+.m-box.pub { border-color: rgba(34, 211, 238, .5); }
+.m-box.priv { border-color: rgba(248, 113, 113, .5); }
+.m-box .mono { display: block; margin-top: 4px; font-size: .82rem; color: var(--muted); }
+@media (max-width: 560px) {
+  .machine { flex-direction: column; }
+  .m-num { flex-direction: row; gap: 8px; }
+  .m-num::before { content: "↓"; color: var(--muted); font-size: 1rem; }
+  .m-num:first-child::before { content: none; }
+}
