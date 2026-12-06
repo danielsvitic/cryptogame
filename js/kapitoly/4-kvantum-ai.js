@@ -21,6 +21,11 @@
   Akademie.register({
     id: 'kvantum',
     icon: '⚛️',
+    briefing: {
+      obrance: function (n) { return { from: 'Ředitelka školy', text: n + ', díky tobě máme data zpátky! Jenže v novinách píšou, že umělá inteligence našla slabiny v šifrách a že se blíží kvantové počítače. Co když se Specter vrátí s něčím silnějším? Zjisti, co je pravda a co fáma.' }; },
+      utocnik: function (n) { return { from: 'Tvůj terminál', text: '&gt; přístup na server: ✓<br>' + n + ', jsi uvnitř. A svět se právě mění: AI našla slabiny v šifrách a kvantové počítače se blíží. Pro útočníka zajímavé zprávy. Zjisti, co je pravda a co fáma.' }; }
+    },
+    debrief: { obrance: 'Fámy odhaleny', utocnik: 'Situace zmapována' },
     title: 'Kvantová hrozba a AI',
     summary: 'Co umí kvantový počítač, co v prosinci 2026 objevila umělá inteligence a co je jen fáma.',
     outro: 'RSA a eliptické křivky jsou v ohrožení. Hrozí jim kvantové počítače a nově i objevy umělé inteligence. Úřady proto chtějí rychle přejít na postkvantovou kryptografii. V další kapitole zjistíš, na čem stojí.',

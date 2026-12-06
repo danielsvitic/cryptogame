@@ -79,6 +79,11 @@
   Akademie.register({
     id: 'rsa',
     icon: '🔢',
+    briefing: {
+      obrance: function (n) { return { from: '🚨 Poplach', text: 'ŠKOLNÍ SERVER JE ZAŠIFROVANÝ! Specter spustil ransomware a chce výkupné. Známky a osobní údaje žáků jsou pod zámkem. ' + n + ', jsi naše poslední naděje. Zjisti, jak funguje šifra RSA, a pak ji prolom.' }; },
+      utocnik: function (n) { return { from: 'Tvůj terminál', text: '&gt; nalezen školní server<br>&gt; ochrana: RSA<br>' + n + ', heslo k serveru chrání šifra RSA. Každý zámek má slabinu. Zjisti, jak RSA funguje, a najdi ji.' }; }
+    },
+    debrief: { obrance: 'Škola zachráněna', utocnik: 'Jsi uvnitř' },
     title: 'RSA: zámek z prvočísel',
     summary: function () {
       return utok() ? 'Násobit je snadné, rozkládat těžké. Postav si RSA a prolom heslo ke školnímu serveru.'
@@ -237,6 +242,10 @@
         kind: 'break',
         title: 'Útok na školní server',
         points: 25,
+        timer: {
+          obrance: { sec: 600, label: 'Specter zveřejní data žáků za', expired: 'Specter zdvojnásobil výkupné! Data ale pořád můžeš zachránit, nevzdávej to.', won: 'Specter nestihl data zveřejnit.' },
+          utocnik: { sec: 600, label: 'Správce za chvíli změní hesla. Zbývá', expired: 'Správce začal měnit hesla! K serveru se ale ještě dostaneš, pospěš si.', won: 'Byl(a) jsi rychlejší než správce.' }
+        },
         hints: function () {
           var p = P();
           return ['Zkus dělit ' + p.N + ' malými prvočísly: 2, 3, 5, 7…',

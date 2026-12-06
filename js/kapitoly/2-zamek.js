@@ -4,6 +4,11 @@
   Akademie.register({
     id: 'zamek',
     icon: '🔑',
+    briefing: {
+      obrance: function (n) { return { from: 'Specter', text: 'Hezky, ' + n + '. Caesara rozluští každé dítě. Moje zprávy jsou zamčené zámkem, ke kterému nemáš klíč. A nikdy mít nebudeš. 🕶️' }; },
+      utocnik: function (n) { return { from: 'Zachycený e-mail správce sítě', text: '„Od pondělí šifrujeme veřejným klíčem. Caesar je minulost.“<br>' + n + ', tohle bude těžší. Musíš pochopit, jak funguje veřejný a soukromý klíč.' }; }
+    },
+    debrief: { obrance: 'Specterův zámek prokouknut', utocnik: 'Zámek pochopen' },
     title: 'Zámek pro každého',
     summary: 'Jak poslat tajnou zprávu někomu, s kým jsi se nikdy nesetkal(a)? Veřejný a soukromý klíč.',
     outro: 'Veřejný klíč smí znát celý svět, soukromý klíč má jen majitel. Tohle chrání každé tvoje připojení k webu se zámečkem 🔒. V další kapitole uvidíš, jak se takový zámek postaví z matematiky.',

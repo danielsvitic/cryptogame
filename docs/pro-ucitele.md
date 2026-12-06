@@ -10,6 +10,13 @@ Výuková hra do informatiky pro 8. a 9. třídu ZŠ. Běží v prohlížeči na
 - **Pokračování na jiném zařízení:** na mapě je tlačítko „📲 Pokračovat na jiném zařízení“. Hra ukáže QR kód a textový kód postupu. QR kód stačí naskenovat telefonem, hra se otevře a nabídne načtení postupu. Kód jde také zkopírovat a vložit na jiném zařízení. Kód obsahuje body, splněné kapitoly a odpovědi, ne jméno žáka. Body v kódu hra ověří (nejde si jimi přidat víc, než daný úkol dává).
 - QR kód funguje, jen když je hra zveřejněná na webu (např. GitHub Pages). U hry otevřené ze souboru hra místo QR kódu ukáže upozornění a zbude textový kód.
 
+## Jméno a příběh
+
+- Na úvodní obrazovce žák napíše jméno a příjmení a vybere stranu. Hra ho pak oslovuje křestním jménem a jméno předvyplní na diplom. Jméno zůstává jen v prohlížeči žáka a do kódu postupu se nepřenáší, takže na jiném zařízení se hra na jméno zeptá znovu.
+- Každá kapitola začíná **příchozí zprávou**, která se vypisuje jako v terminálu. Obránci dostávají zprávy od ředitelky a výsměšné vzkazy od Spectera. Útočníci dostávají zachycené e-maily a varování, že je správce sítě začíná hledat. Kliknutím se zpráva vypíše celá hned.
+- Nahoře je **ukazatel souboje** („Škola v bezpečí“, nebo „Průnik do školy“). Za každou splněnou kapitolu přibude 1/6.
+- Tři úkoly na prolomení mají **odpočet**: Caesar (2 min), útok na školní server (10 min) a rovnice se šumem (3 min). Když čas vyprší, příběh přitvrdí, ale body se neztrácejí a úkol jde dokončit. Kdo to stihne, uvidí svůj čas.
+
 ## Dvě strany: obránci a útočníci
 
 Na začátku si žák vybere stranu. Část třídy tak může hrát za obránce a část za útočníky (můžete to i rozdělit sami, třeba podle lavic).

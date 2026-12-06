@@ -65,6 +65,11 @@
   Akademie.register({
     id: 'mrizky',
     icon: '🧮',
+    briefing: {
+      obrance: function (n) { return { from: 'Specter', text: 'Vyhrál(a) jsi jedno kolo, ' + n + '. Až vaše staré šifry padnou, vrátím se. 🕶️<br><br>Ředitelka: „Musíme vědět, jaké šifry Spectera zastaví.“' }; },
+      utocnik: function (n) { return { from: 'Zachycený e-mail správce sítě', text: '„Přecházíme na postkvantové šifry, ty prý neprolomí ani kvantový počítač.“<br>' + n + ', zjisti, jestli je to pravda a s čím budeš mít co dělat.' }; }
+    },
+    debrief: { obrance: 'Nový štít pochopen', utocnik: 'Nová obrana prozkoumána' },
     title: 'Šifra budoucnosti: rovnice se šumem',
     summary: 'Na čem stojí postkvantová šifra ML-KEM a proč s ní nehne ani kvantový počítač.',
     outro: function () { return 'Postkvantová kryptografie schovává tajemství do rovnic se šumem. S jednou neznámou je to hračka, se stovkami neznámých je to podle všeho, co dnes víme, neřešitelné i pro kvantový počítač. ' + (u.role() === 'utocnik' ? 'Teď už víš dost na to, abys našel(a) slabá místa školy.' : 'Teď už víš dost na to, abys pomohl(a) zabezpečit školu.'); },
@@ -102,6 +107,10 @@
         kind: 'break',
         title: 'Teď se šumem',
         points: 15,
+        timer: {
+          obrance: { sec: 180, label: 'Vyzkoušej si, jak těžké to má útočník. Zbývá', expired: 'Čas vypršel. Útočník by se tu zasekl, ty to ale dokonči!', won: 'Teď víš, proč se Specter přes šum nedostane: se stovkami neznámých by neměl šanci.' },
+          utocnik: { sec: 180, label: 'Zkus prolomit nový zámek školy. Zbývá', expired: 'Čas vypršel a zámek pořád drží. Šum je silnější soupeř, než vypadal. Dokonči to!', won: 'Hotovo, ale se stovkami neznámých bys neměl(a) šanci.' }
+        },
         hints: function () {
           var p = P(), other = p.cands.filter(function (c) { return c !== p.x + ',' + p.y; })[0].split(',');
           return ['Políčka, která vyhovují, leží blízko sebe. Zkus okolí x = ' + other[0] + ', y = ' + other[1] + '.',

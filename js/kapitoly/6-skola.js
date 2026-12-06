@@ -16,6 +16,11 @@
   Akademie.register({
     id: 'skola',
     icon: '🏫',
+    briefing: {
+      obrance: function (n) { return { from: 'Ředitelka školy', text: n + ', poslední mise. Chci, aby škola byla připravená dřív, než se Specter vrátí. Zmapuj, kde škola šifruje, a sestav plán.' }; },
+      utocnik: function (n) { return { from: 'Tvůj terminál', text: '&gt; poslední fáze<br>' + n + ', heslo k serveru máš. Teď zmapuj celou školu: kde jsou slabá místa a co má největší cenu. Pozor, obránci už plánují, jak tě zastavit.' }; }
+    },
+    debrief: { obrance: 'Škola je připravená', utocnik: 'Škola zmapována' },
     title: function () { return utok() ? 'Mise: najdi slabá místa školy' : 'Mise: zabezpeč školu'; },
     summary: function () {
       return utok() ? 'Kde všude škola používá šifry, co má pro útočníka největší cenu a jak se škola bude bránit.'

@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '2';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
+  var VERSION = '3';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
   var STORE = 'sifrovaci-akademie-v1';
   // Dvě strany: stejné šifry a úkoly, jiný příběh. Část třídy útočí, část brání.
   var ROLES = {
@@ -52,6 +52,8 @@
   }
   function seed() { return state.seed; }
   function role() { return state.role || 'obrance'; }
+  // Křestní jméno pro oslovení (první slovo ze zadaného jména), už ošetřené pro HTML.
+  function name() { return esc((state.name || '').trim().split(/\s+/)[0] || 'agente'); }
   // Text může být řetězec, nebo funkce (když se liší podle role).
   function val(x) { return typeof x === 'function' ? x() : x; }
 
@@ -367,7 +369,7 @@
           'Tvůj cíl je prolomit zabezpečení školy. Nejdřív ale musíš pochopit, jak šifry fungují a kde mají slabiny.'
         : 'Umělá inteligence právě objevila slabiny v šifrách, které chrání internet. Bezpečnostní úřady po celém světě vyhlásily poplach. ' +
           'Než pomůžeš ochránit svou školu, musíš pochopit, jak šifry fungují a jak se prolamují.') + '</p>' +
-      '<p class="role-line">Tvoje strana: <b>' + ROLES[role()].icon + ' ' + ROLES[role()].name + '</b> · <a class="link" href="#role">Změnit</a></p>' +
+      '<p class="role-line">Ahoj, <b>' + name() + '</b>! Tvoje strana: <b>' + ROLES[role()].icon + ' ' + ROLES[role()].name + '</b> · <a class="link" href="#role">Změnit</a></p>' +
       '<p class="lead small">Každá kapitola má dvě části: nejdřív se naučíš, jak šifra funguje, a pak ji zkusíš prolomit.</p>' +
       '<div class="progress-line"><span style="width:' + Math.round(100 * total() / Math.max(1, maxTotal())) + '%"></span></div>' +
       '<div class="progress-text">⭐ ' + total() + ' z ' + maxTotal() + ' bodů</div></header>' +
@@ -397,21 +399,80 @@
     });
   }
 
+  // Ukazatel souboje: kolik kapitol (misí) je splněných.
+  function hud(extra) {
+    var pct = Math.round(100 * chapters.filter(function (c) { return state.done[c.id]; }).length / Math.max(1, chapters.length));
+    var a = role() === 'utocnik';
+    return '<div class="hud ' + (a ? 'hud-a' : 'hud-d') + '"><span class="hud-label">' + (a ? '🕶️ Průnik do školy' : '🛡️ Škola v bezpečí') + '</span>' +
+      '<span class="hud-bar"><span style="width:' + (extra ? Math.max(0, pct - extra) : pct) + '%" data-to="' + pct + '"></span></span><b class="hud-pct">' + pct + ' %</b></div>';
+  }
+  function animateHud() {
+    var bar = root.querySelector('.hud-bar span');
+    if (bar) setTimeout(function () { bar.style.width = bar.getAttribute('data-to') + '%'; }, 300);
+  }
+  // Příchozí zpráva na začátku kapitoly, vypisuje se jako v terminálu (kliknutím se vypíše hned).
+  function briefing(box, msg) {
+    box.innerHTML = '<div class="brief-head">📡 Příchozí zpráva · <b>' + msg.from + '</b></div><p class="brief-text"></p>';
+    var p = box.querySelector('.brief-text'), full = msg.text, i = 0;
+    var fast = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (fast || msg.seen) { p.innerHTML = full; return; }
+    // vypisujeme jen viditelný text, značky HTML vkládáme celé
+    var tick = function () {
+      if (!box.isConnected) return;
+      if (full[i] === '<') i = full.indexOf('>', i) + 1; else i++;
+      p.innerHTML = full.slice(0, i) + '<span class="caret">▌</span>';
+      if (i < full.length) timers.push(setTimeout(tick, 18)); else p.innerHTML = full;
+    };
+    box.addEventListener('click', function () { i = full.length; p.innerHTML = full; });
+    tick();
+  }
+  var timers = [], briefSeen = {};
+  function clearTimers() { timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); timers = []; }
+  // Odpočet u prolamování. Po vypršení se jen změní příběh, body se neztrácejí.
+  function countdown(box, t, onEnd) {
+    var left = t.sec, start = Date.now();
+    var fmt = function (x) { return Math.floor(x / 60) + ':' + ('0' + x % 60).slice(-2); };
+    box.innerHTML = '<span class="cd-label">⏱️ ' + t.label + '</span> <b class="cd-time">' + fmt(left) + '</b>';
+    var iv = setInterval(function () {
+      if (!box.isConnected) return clearInterval(iv);
+      left = Math.max(0, t.sec - Math.floor((Date.now() - start) / 1000));
+      box.querySelector('.cd-time').textContent = fmt(left);
+      box.classList.toggle('hurry', left <= 30);
+      if (!left) { clearInterval(iv); box.classList.add('over'); box.innerHTML = '⏰ ' + t.expired; }
+    }, 250);
+    timers.push(iv);
+    return function () {
+      clearInterval(iv);
+      var used = Math.floor((Date.now() - start) / 1000);
+      box.classList.remove('hurry'); box.classList.add('won');
+      box.innerHTML = used <= t.sec ? '✅ ' + t.won + ' Zvládl(a) jsi to za <b>' + fmt(used) + '</b>.' : '✅ ' + t.won;
+    };
+  }
+
   function showRole() {
     var card = function (id, title, text) {
       return '<button type="button" class="role-card' + (state.role === id ? ' cur' : '') + '" data-role="' + id + '">' +
         '<span class="role-icon">' + ROLES[id].icon + '</span><span class="role-title">' + title + '</span><span class="role-text">' + text + '</span></button>';
     };
-    root.innerHTML = topbar(!!state.role) +
-      '<header class="hero"><div class="hero-badge">TAJNÉ · PROSINEC 2026</div><h1>Vyber si stranu</h1>' +
-      '<p class="lead">Umělá inteligence právě objevila slabiny v šifrách, které chrání internet. Na čí straně budeš?</p></header>' +
+    root.innerHTML = topbar(!!(state.role && state.name)) +
+      '<header class="hero"><div class="hero-badge">TAJNÉ · PROSINEC 2026</div><h1>Vítej v Šifrovací akademii</h1>' +
+      '<p class="lead">Umělá inteligence právě objevila slabiny v šifrách, které chrání internet. Školní síť je v ohrožení.</p></header>' +
+      '<section class="card name-card"><h2>1. Jak se jmenuješ?</h2>' +
+      '<div class="answer-row narrow"><input class="pname" maxlength="40" placeholder="Jméno a příjmení" autocomplete="name" aria-label="Jméno a příjmení"></div>' +
+      '<p class="small">Jméno zůstane jen v tomhle prohlížeči. Hra tě bude oslovovat a jméno se objeví na diplomu.</p><div class="feedback" aria-live="polite"></div></section>' +
+      '<h2 class="center">2. Na čí straně budeš?</h2>' +
       '<div class="roles">' +
       card('obrance', 'Obránce: zachraň školu', 'Útočník s přezdívkou Specter napadl školní server. Prolomíš jeho šifru, získáš data zpátky a připravíš školu na budoucnost.') +
       card('utocnik', 'Útočník: prolom zabezpečení školy', 'Najdeš slabiny ve školním zabezpečení, prolomíš heslo ke školnímu serveru a zjistíš, kde je škola nejzranitelnější.') +
       '</div><p class="small center">Obě strany se naučí stejné šifry, liší se příběhem. Stranu můžeš později změnit, body zůstanou.</p>';
+    var pn = root.querySelector('.pname');
+    pn.value = state.name || '';
+    pn.addEventListener('input', function () { state.name = pn.value.trim(); save(); });
     root.querySelectorAll('.role-card').forEach(function (b) {
       b.addEventListener('click', function () {
-        state.role = b.getAttribute('data-role'); save();
+        var nm = pn.value.trim();
+        if (nm.length < 2) { setFb(root.querySelector('.name-card .feedback'), false, 'Nejdřív napiš své jméno a příjmení.'); pn.focus(); return; }
+        state.name = nm; state.role = b.getAttribute('data-role'); save();
         if (location.hash === '' || location.hash === '#') showHome(); else location.hash = '#';
       });
     });
@@ -429,7 +490,8 @@
     var last = si === ch.steps.length - 1;
     root.innerHTML = topbar(true) +
       '<div class="chapter-head"><span class="ch-icon">' + ch.icon + '</span><div><div class="ch-num">Kapitola ' + (ci + 1) + ' · krok ' + (si + 1) + ' z ' + ch.steps.length + '</div><h1>' + val(ch.title) + '</h1></div></div>' +
-      '<div class="dots">' + dots + '</div>' +
+      hud() + '<div class="dots">' + dots + '</div>' +
+      '<div class="brief hidden"></div><div class="countdown hidden" aria-live="off"></div>' +
       '<section class="card step"><div class="kind kind-' + step.kind + '">' + kinds[step.kind] + (step.points ? ' · ' + step.points + ' ⭐' : '') + '</div>' +
       '<h2>' + val(step.title) + '</h2><div class="step-body"></div><div class="hints"></div></section>' +
       '<nav class="step-nav"><button type="button" class="btn secondary prev">' + (si ? '← Zpět' : '← Mapa') + '</button>' +
@@ -440,10 +502,12 @@
       next.classList.toggle('waiting', !done);
       note.textContent = done ? '' : 'Pokračovat můžeš, až splníš úkol.';
     }
+    var stopTimer = null;
     var api = {
       complete: function () {
         if (done) return;
         done = true;
+        if (stopTimer) { stopTimer(); stopTimer = null; }
         if (step.points) {
           var pts = Math.max(Math.ceil(step.points / 2), step.points - hintsUsed * HINT_COST);
           state.score[key] = pts; save();
@@ -468,6 +532,18 @@
         if (hi >= hints.length) hbtn.remove(); else setLabel();
       });
     }
+    var br = si === 0 && ch.briefing && ch.briefing[role()];
+    if (br) {
+      var bb = root.querySelector('.brief'); bb.classList.remove('hidden');
+      var msg = br(name()); msg.seen = !!briefSeen[ch.id];
+      briefSeen[ch.id] = true;
+      briefing(bb, msg);
+    }
+    var tm = step.timer && step.timer[role()];
+    if (tm && !done) {
+      var cb = root.querySelector('.countdown'); cb.classList.remove('hidden');
+      stopTimer = countdown(cb, typeof tm === 'function' ? tm(name()) : tm);
+    }
     curStep = { key: key, n: 0 };
     step.render(body, api);
     refreshNext();
@@ -486,10 +562,12 @@
   function showChapterDone(ci) {
     var ch = chapters[ci], nextCh = chapters[ci + 1];
     root.innerHTML = topbar(true) +
-      '<section class="card center done-card"><div class="big-icon">' + ch.icon + '</div><h1>Kapitola splněna!</h1>' +
+      hud(Math.round(100 / chapters.length)) +
+      '<section class="card center done-card"><div class="big-icon">' + ch.icon + '</div><h1>' + (ch.debrief ? ch.debrief[role()] : 'Kapitola splněna') + ', ' + name() + '!</h1>' +
       '<p class="lead">' + val(ch.outro) + '</p><p>Máš celkem <b>⭐ ' + total() + '</b> bodů.</p>' +
       '<div class="btn-row">' + (nextCh ? '<a class="btn primary big" href="#k-' + nextCh.id + '-0">Další kapitola: ' + val(nextCh.title) + ' →</a>' : '<a class="btn primary big" href="#diplom">🎓 Získat diplom</a>') +
       '<a class="btn secondary" href="#">Mapa akademie</a></div></section>';
+    animateHud();
     window.scrollTo(0, 0);
   }
 
@@ -630,7 +708,7 @@
     if (!allDone() && !teacher) { location.hash = '#'; return; }
     var d = new Date();
     root.innerHTML = topbar(true) +
-      '<section class="card center no-print"><h1>🎓 Diplom</h1><p>Napiš své jméno, které bude na diplomu.</p>' +
+      '<section class="card center no-print"><h1>🎓 Diplom</h1><p>Zkontroluj, jestli je jméno na diplomu správně.</p>' +
       '<div class="answer-row narrow"><input class="dname" maxlength="40" placeholder="Jméno a příjmení" autocomplete="name"></div></section>' +
       '<div class="diploma"><div class="d-inner"><div class="d-seal">🔐</div><div class="d-small">Šifrovací akademie</div><h1>Diplom</h1>' +
       '<p>Tímto potvrzujeme, že</p><div class="d-name">—</div>' +
@@ -640,7 +718,7 @@
       '<div class="btn-row no-print"><button type="button" class="btn primary print">🖨️ Vytisknout / uložit PDF</button><a class="btn secondary" href="#">Mapa akademie</a></div>';
     var inp = root.querySelector('.dname'), nm = root.querySelector('.d-name');
     inp.value = state.name;
-    function upd() { nm.textContent = inp.value.trim() || '—'; state.name = inp.value.trim(); save(); }
+    function upd() { var v = inp.value.trim(); nm.textContent = v || '—'; if (v) { state.name = v; save(); } }
     inp.addEventListener('input', upd); upd();
     root.querySelector('.print').addEventListener('click', function () {
       try { window.print(); } catch (e) { /* tisk zakázán */ }
@@ -650,6 +728,7 @@
   }
 
   function route() {
+    clearTimers();
     if (location.hash.indexOf('#postup-') === 0) {
       var code = location.hash.slice(8);
       // kód z adresy hned odstraníme, aby nezůstal v historii a nešel omylem sdílet
@@ -657,7 +736,7 @@
       return showImport(code);
     }
     var h = location.hash.replace(/^#\/?/, '').split(/[-\/]/);
-    if (h[0] === 'role' || !state.role) return showRole();
+    if (h[0] === 'role' || !state.role || !state.name) return showRole();
     var idx = function (id) { for (var i = 0; i < chapters.length; i++) if (chapters[i].id === id) return i; return -1; };
     if (h[0] === 'k') {
       var ci = idx(h[1]), si = parseInt(h[2], 10) || 0;
@@ -688,7 +767,7 @@
     },
     u: {
       ABC: ABC, esc: esc, norm: norm, lettersOnly: lettersOnly, caesar: caesar, modpow: modpow,
-      isPrime: isPrime, shuffle: shuffle, rng: rng, seed: seed, role: role, teacher: teacher, int: int, el: el, add: add, setFb: setFb,
+      isPrime: isPrime, shuffle: shuffle, rng: rng, seed: seed, role: role, name: name, teacher: teacher, int: int, el: el, add: add, setFb: setFb,
       answer: answer, pair: pair, memo: memo, alphabet: alphabet, modCalc: modCalc, quiz: quiz, order: order, sort: sort, slides: slides, toast: toast
     }
   };

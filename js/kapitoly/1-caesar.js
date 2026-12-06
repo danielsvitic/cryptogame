@@ -22,6 +22,11 @@
   Akademie.register({
     id: 'caesar',
     icon: '🏛️',
+    briefing: {
+      obrance: function (n) { return { from: 'Ředitelka školy', text: n + ', potřebujeme tvoji pomoc! V noci se někdo dostal do školní sítě a nechává tam zašifrované vzkazy. Podepisuje se jako <b>Specter</b>. Abys ho mohl(a) zastavit, musíš umět číst šifry. Začni tou nejstarší.' }; },
+      utocnik: function (n) { return { from: 'Tvůj terminál', text: '&gt; cíl: síť základní školy<br>&gt; zabezpečení: neznámé<br>' + n + ', učitelé si posílají vzkazy zašifrované starou Caesarovou šifrou. Nauč se ji a jejich zprávy ti prozradí, kudy dovnitř.' }; }
+    },
+    debrief: { obrance: 'Vzkaz rozluštěn', utocnik: 'Vzkazy prolomeny' },
     title: 'Caesarova šifra',
     summary: 'Šifra starší než 2000 let. Nauč se ji používat a pak ji prolom.',
     outro: 'Caesarova šifra má jen 25 možných klíčů. Prolomí ji každý, kdo má trochu trpělivosti, a počítač to zvládne za zlomek sekundy. Dnešní šifry proto potřebují obrovské množství možných klíčů.',
@@ -94,12 +99,18 @@
         kind: 'break',
         title: 'Neznámý klíč',
         points: 15,
+        timer: {
+          obrance: { sec: 120, label: 'Specter brzy zjistí, že o vzkazu víme. Zbývá', expired: 'Specter si všiml, že vzkaz čteme! Nevadí, pořád ho můžeš rozluštit.', won: 'Vzkaz je rozluštěný dřív, než Specter stihl zmizet.' },
+          utocnik: { sec: 120, label: 'Správce sítě za chvíli zkontroluje provoz. Zbývá', expired: 'Správce kontroluje síť! Zatím tě nenašel, rozlušti vzkaz co nejdřív.', won: 'Vzkaz je tvůj a nikdo si ničeho nevšiml.' }
+        },
         hints: function () { var k = P().k3; return ['Posouvej jezdcem, dokud zpráva nebude dávat smysl.', 'Klíč je mezi ' + (k - 2) + ' a ' + (k + 3) + '.']; },
         solution: function () { return 'klíč ' + P().k3 + ' (' + P().secret + ')'; },
         render: function (b, api) {
           var p = P(), CIPHER = p.secretC, SECRET = p.secret, SECRET_KEY = p.k3;
           b.innerHTML =
-            '<p>Zachytil se vzkaz, ale <b>klíč neznáme</b>:</p><div class="mono big-code">' + CIPHER + '</div>' +
+            (u.role() === 'utocnik' ? '<div class="story">🕶️ Zachytil(a) jsi vzkaz, který si poslali dva zaměstnanci školy. Klíč ale <b>neznáš</b>:</div>'
+              : '<div class="story">🚨 Ve školní síti se objevil vzkaz od Spectera. Klíč ale <b>neznáme</b>:</div>') +
+            '<div class="mono big-code">' + CIPHER + '</div>' +
             '<p>Vyzkoušej různé klíče. Až uvidíš čitelnou zprávu, zadej klíč.</p>' +
             '<label class="field">Zkouším klíč: <b class="kv">1</b><input type="range" class="k" min="1" max="25" value="1"></label>' +
             '<div class="io"><div><span class="io-label">Výsledek po rozšifrování</span><div class="mono try"></div></div></div>';
