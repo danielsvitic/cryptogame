@@ -311,3 +311,11 @@ td.nums { font-size: .8rem; word-break: break-all; }
   .m-num::before { content: "↓"; color: var(--muted); font-size: 1rem; }
   .m-num:first-child::before { content: none; }
 }
+
+/* přenos postupu */
+.transfer-btn { display: flex; margin: 10px auto 0; max-width: 420px; }
+.qr-box { margin: 8px 0 16px; text-align: center; }
+.qr { display: inline-block; width: min(320px, 80vw); background: #fff; padding: 8px; border-radius: 12px; }
+.qr svg { display: block; width: 100%; height: auto; }
+textarea { font: .85rem/1.4 var(--mono); color: var(--text); background: #0d1730; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; resize: vertical; word-break: break-all; margin-bottom: 8px; }
+textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }

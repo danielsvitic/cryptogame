@@ -341,6 +341,7 @@
     if (allDone()) {
       html += '<a class="btn primary big diploma-btn" href="#diplom">🎓 Získat diplom</a>';
     }
+    html += '<a class="btn secondary transfer-btn" href="#prenos">📲 Pokračovat na jiném zařízení (QR kód)</a>';
     html += '<footer class="foot"><p>Hra vychází z událostí a doporučení známých k 6. 12. 2026. Co je nepotvrzené, je ve hře tak označené.</p>' +
       (teacher ? '<p>👩‍🏫 Režim pro učitele: všechny kapitoly jsou odemčené.</p>' : '') +
       '<button type="button" class="link reset">Smazat můj postup</button></footer>';
@@ -426,6 +427,138 @@
     window.scrollTo(0, 0);
   }
 
+  /* ---------- přenos postupu na jiné zařízení ----------
+     Postup (body, splněné kapitoly a odpovědi, ne jméno) se zabalí do JSON, zkomprimuje
+     a převede na text. Ten jde zkopírovat jako kód, nebo je součástí odkazu v QR kódu. */
+  function b64u(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function unb64u(str) {
+    str = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (str.length % 4) str += '=';
+    var bin = atob(str), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function pipe(bytes, stream) {
+    return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+  }
+  var canZip = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+
+  function packProgress() {
+    var json = JSON.stringify({ v: 1, d: Object.keys(state.done), s: state.score, a: state.answers });
+    var bytes = new TextEncoder().encode(json);
+    if (!canZip) return Promise.resolve('p' + b64u(bytes));
+    return pipe(bytes, new CompressionStream('deflate-raw')).then(function (z) { return 'z' + b64u(z); });
+  }
+  function codeFrom(text) {
+    text = String(text || '').trim();
+    var i = text.indexOf('#postup-');
+    if (i >= 0) text = text.slice(i + 8);
+    return text.replace(/\s+/g, '');
+  }
+  function unpackProgress(text) {
+    var code = codeFrom(text);
+    return Promise.resolve().then(function () {
+      if (!/^[zp][A-Za-z0-9_-]+$/.test(code)) throw new Error('format');
+      var bytes = unb64u(code.slice(1));
+      if (code[0] === 'p') return bytes;
+      if (!canZip) throw new Error('zip');
+      return pipe(bytes, new DecompressionStream('deflate-raw'));
+    }).then(function (bytes) {
+      return sanitize(JSON.parse(new TextDecoder().decode(bytes)));
+    });
+  }
+  // Převezme jen to, co ve hře opravdu existuje, a body nejvýš do maxima kroku.
+  function sanitize(o) {
+    if (!o || o.v !== 1) throw new Error('verze');
+    var res = { done: {}, score: {}, answers: {} }, steps = {};
+    chapters.forEach(function (c) { c.steps.forEach(function (st, i) { steps[c.id + ':' + i] = st.points || 0; }); });
+    (Array.isArray(o.d) ? o.d : []).forEach(function (id) {
+      if (chapters.some(function (c) { return c.id === id; })) res.done[id] = true;
+    });
+    var s = o.s && typeof o.s === 'object' ? o.s : {};
+    Object.keys(s).forEach(function (k) {
+      var v = Number(s[k]);
+      if (k in steps && steps[k] > 0 && isFinite(v) && v >= 0) res.score[k] = Math.min(Math.round(v), steps[k]);
+    });
+    var a = o.a && typeof o.a === 'object' ? o.a : {};
+    Object.keys(a).forEach(function (k) { if (k in steps && a[k] && typeof a[k] === 'object') res.answers[k] = a[k]; });
+    return res;
+  }
+  function sumScore(sc) { var t = 0; for (var k in sc) t += sc[k]; return t; }
+  function copyText(ta, btn) {
+    function done() { btn.textContent = '✅ Zkopírováno'; setTimeout(function () { btn.textContent = '📋 Kopírovat kód'; }, 2000); }
+    function fallback() { ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Označ kód a zkopíruj ho ručně.'); } }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, fallback);
+    else fallback();
+  }
+
+  function showTransfer() {
+    var doneCount = Object.keys(state.done).length;
+    root.innerHTML = topbar(true) +
+      '<section class="card"><h1>📲 Pokračuj na jiném zařízení</h1>' +
+      '<p>Tvůj postup: <b>⭐ ' + total() + '</b> bodů, splněno <b>' + doneCount + ' z ' + chapters.length + '</b> kapitol. Ukládá se jen v tomhle prohlížeči. Takhle si ho přeneseš jinam:</p>' +
+      '<h2>1. Naskenuj QR kód telefonem</h2><div class="qr-box">Připravuji QR kód…</div>' +
+      '<h2>2. Nebo si zkopíruj kód postupu</h2>' +
+      '<p class="small">Kód si pošli třeba e-mailem nebo do Teams a na druhém zařízení ho vlož do políčka níže.</p>' +
+      '<textarea class="code-out" readonly rows="3" aria-label="Kód postupu"></textarea>' +
+      '<button type="button" class="btn copy">📋 Kopírovat kód</button>' +
+      '<p class="small">Kód obsahuje tvoje body a odpovědi, ne tvoje jméno.</p></section>' +
+      '<section class="card"><h2>📥 Načíst postup z jiného zařízení</h2>' +
+      '<textarea class="code-in" rows="3" placeholder="Sem vlož kód postupu nebo celý odkaz" aria-label="Kód postupu k načtení"></textarea>' +
+      '<button type="button" class="btn primary load">Načíst postup</button><div class="feedback" aria-live="polite"></div></section>';
+    var qrBox = root.querySelector('.qr-box'), out = root.querySelector('.code-out');
+    packProgress().then(function (code) {
+      out.value = code;
+      var web = /^https?:$/.test(location.protocol);
+      if (!web) {
+        qrBox.innerHTML = '<p class="callout warn">QR kód funguje, jen když je hra zveřejněná na webu (třeba na GitHub Pages). Teď je hra otevřená ze souboru, takže by ji telefon neotevřel. Použij kód níže.</p>';
+        return;
+      }
+      var link = location.origin + location.pathname + '#postup-' + code;
+      try {
+        qrBox.innerHTML = '<div class="qr">' + QR.svg(link) + '</div><p class="small">Otevři v telefonu fotoaparát a namiř ho na kód. Otevře se hra a nabídne ti načtení postupu.</p>';
+      } catch (e) {
+        qrBox.innerHTML = '<p class="callout warn">Postup je na QR kód moc velký. Použij kód níže.</p>';
+      }
+    });
+    root.querySelector('.copy').addEventListener('click', function () { copyText(out, this); });
+    root.querySelector('.load').addEventListener('click', function () {
+      var v = root.querySelector('.code-in').value;
+      if (!v.trim()) return setFb(root.querySelector('.feedback'), false, 'Nejdřív vlož kód.');
+      showImport(v);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function showImport(text) {
+    root.innerHTML = topbar(true) + '<section class="card center"><h1>📥 Načíst postup</h1><p>Čtu kód…</p></section>';
+    unpackProgress(text).then(function (p) {
+      var pts = sumScore(p.score), dc = Object.keys(p.done).length;
+      var card = root.querySelector('.card');
+      card.innerHTML = '<h1>📥 Načíst postup?</h1>' +
+        '<p class="lead">V kódu je <b>⭐ ' + pts + '</b> bodů a <b>' + dc + ' z ' + chapters.length + '</b> splněných kapitol.</p>' +
+        (total() > 0 ? '<p class="callout warn">Na tomhle zařízení už máš <b>⭐ ' + total() + '</b> bodů. Načtením kódu tento postup nahradíš.</p>' : '') +
+        '<div class="btn-row"><button type="button" class="btn primary big ok">Načíst postup</button><a class="btn secondary" href="#">Zrušit</a></div>';
+      card.querySelector('.ok').addEventListener('click', function () {
+        state.done = p.done; state.score = p.score; state.answers = p.answers; save();
+        location.hash = '#';
+        if (location.hash === '' || location.hash === '#') showHome();
+        toast('Postup načten: ⭐ ' + pts);
+      });
+    }).catch(function () {
+      root.querySelector('.card').innerHTML = '<h1>📥 Načíst postup</h1><p class="callout warn">Kód se nepodařilo přečíst. Zkontroluj, že je zkopírovaný celý.</p>' +
+        '<div class="btn-row"><button type="button" class="btn primary retry">Zkusit znovu</button><a class="btn secondary" href="#">Mapa akademie</a></div>';
+      root.querySelector('.retry').addEventListener('click', function () {
+        if (location.hash === '#prenos') showTransfer(); else location.hash = '#prenos';
+      });
+    });
+    window.scrollTo(0, 0);
+  }
+
   function showDiploma() {
     if (!allDone() && !teacher) { location.hash = '#'; return; }
     var d = new Date();
@@ -450,6 +583,12 @@
   }
 
   function route() {
+    if (location.hash.indexOf('#postup-') === 0) {
+      var code = location.hash.slice(8);
+      // kód z adresy hned odstraníme, aby nezůstal v historii a nešel omylem sdílet
+      try { history.replaceState(null, '', location.pathname + location.search + '#'); } catch (e) { /* nic */ }
+      return showImport(code);
+    }
     var h = location.hash.replace(/^#\/?/, '').split(/[-\/]/);
     var idx = function (id) { for (var i = 0; i < chapters.length; i++) if (chapters[i].id === id) return i; return -1; };
     if (h[0] === 'k') {
@@ -464,6 +603,8 @@
       }
     } else if (h[0] === 'hotovo' && idx(h[1]) >= 0) {
       return showChapterDone(idx(h[1]));
+    } else if (h[0] === 'prenos') {
+      return showTransfer();
     } else if (h[0] === 'diplom') {
       return showDiploma();
     }

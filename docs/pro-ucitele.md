@@ -6,7 +6,9 @@ Výuková hra do informatiky pro 8. a 9. třídu ZŠ. Běží v prohlížeči na
 
 - Otevři `index.html` v prohlížeči (stačí dvojklik, internet není potřeba), nebo hru nahraj na libovolný web (např. GitHub Pages).
 - **Režim pro učitele:** přidej k adrese `?ucitel` (např. `index.html?ucitel`). Všechny kapitoly budou odemčené, takže můžeš ukazovat libovolnou část.
-- Postup a body se ukládají v prohlížeči žáka (localStorage). Na sdíleném počítači je možné postup smazat tlačítkem „Smazat můj postup“ dole na mapě.
+- Postup a body se ukládají v prohlížeči žáka (localStorage, ne cookies). Každé zařízení a každý prohlížeč má svůj postup. Na sdíleném počítači je možné postup smazat tlačítkem „Smazat můj postup“ dole na mapě.
+- **Pokračování na jiném zařízení:** na mapě je tlačítko „📲 Pokračovat na jiném zařízení“. Hra ukáže QR kód a textový kód postupu. QR kód stačí naskenovat telefonem, hra se otevře a nabídne načtení postupu. Kód jde také zkopírovat a vložit na jiném zařízení. Kód obsahuje body, splněné kapitoly a odpovědi, ne jméno žáka. Body v kódu hra ověří (nejde si jimi přidat víc, než daný úkol dává).
+- QR kód funguje, jen když je hra zveřejněná na webu (např. GitHub Pages). U hry otevřené ze souboru hra místo QR kódu ukáže upozornění a zbude textový kód.
 
 ## Délka a struktura
 

@@ -13,7 +13,7 @@ Výuková webová hra o šifrách pro 8. a 9. třídu ZŠ (předmět informatika
 
 ## Spuštění
 
-Otevři `index.html` v prohlížeči. Nic se neinstaluje ani nesestavuje a funguje to i bez internetu. Pro učitele je režim `index.html?ucitel`, ve kterém jsou všechny kapitoly odemčené.
+Otevři `index.html` v prohlížeči. Nic se neinstaluje ani nesestavuje a funguje to i bez internetu. Postup se ukládá v prohlížeči a přes QR kód nebo kód postupu se dá přenést na jiné zařízení. Pro učitele je režim `index.html?ucitel`, ve kterém jsou všechny kapitoly odemčené.
 
 Řešení úkolů a návod pro hodinu jsou v [`docs/pro-ucitele.md`](docs/pro-ucitele.md).
 
@@ -22,6 +22,7 @@ Otevři `index.html` v prohlížeči. Nic se neinstaluje ani nesestavuje a fungu
 ```
 index.html              vstupní stránka
 css/style.css           vzhled (počítač i mobil, tisk diplomu)
+js/qr.js                generátor QR kódů (bez knihoven)
 js/app.js               jádro: navigace, body, ukládání, komponenty (kvíz, třídění, kalkulačka…)
 js/kapitoly/*.js        jednotlivé kapitoly
 docs/pro-ucitele.md     průběh hodiny, řešení, věcná správnost

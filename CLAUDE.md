@@ -13,5 +13,6 @@ Podklady z předchozího rozhovoru na claude.ai (stav k 6. 12. 2026) jsou v `CON
 - Čistý HTML/CSS/JS bez knihoven a bez sestavování. Skripty jsou klasické `<script>` (ne ES moduly), aby hra fungovala i otevřená přes `file://`.
 - Kapitola = `Akademie.register({...})` v `js/kapitoly/N-nazev.js`. Komponenty (answer, pair, quiz, sort, order, slides, modCalc, alphabet) jsou v `Akademie.u` v `js/app.js`.
 - Odpovědi se pamatují: každá komponenta si v kroku vezme `u.memo()` (pořadové číslo podle pořadí vytvoření) a při návratu na krok se obnoví. Vlastní interaktivní prvky musí `u.memo()` použít taky.
+- Přenos postupu (`#prenos`, odkaz `#postup-KÓD`): JSON s body, kapitolami a odpověďmi (bez jména), komprimovaný (deflate-raw) a v base64url. Při načtení se ověřuje (`sanitize`). QR kódy kreslí vlastní `js/qr.js`; po změně ho ověřte čtečkou (např. zxing-cpp).
 - Každá kapitola: nejdřív se učí (learn), pak prolamuje (task/break/quiz).
 - Po změně hru projděte v Playwrightu na počítači i na mobilu a hlídejte chyby v konzoli. Řešení úkolů jsou v `docs/pro-ucitele.md`, při změně je aktualizujte.
