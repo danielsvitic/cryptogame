@@ -91,7 +91,7 @@
             numeric: true,
             check: function (v) { return u.int(v) === SECRET_KEY || 'S tímhle klíčem zpráva nedává smysl.'; },
             success: 'Prolomeno! Zpráva zní: „' + SECRET + '“. Zkoušení všech klíčů se říká <b>útok hrubou silou</b>.',
-            onOk: api.complete
+            onOk: function () { k.value = SECRET_KEY; upd(); api.complete(); }
           });
         }
       },
@@ -108,7 +108,9 @@
             '<tr><td>AES-128 (dnešní šifra)</td><td class="mono nums">340 282 366 920 938 463 463 374 607 431 768 211 456</td><td>déle, než existuje vesmír</td></tr></table>' +
             '<p>Dnešní šifra AES je proti hrubé síle bezpečná. Má ale jeden háček: <b>odesílatel i příjemce musí znát stejný klíč</b>. ' +
             'Jak se na něm domluvit s někým na druhém konci světa, když vás může někdo odposlouchávat? To vyřešíme v další kapitole.</p>';
+          var bm = u.memo();
           b.querySelector('.brute').addEventListener('click', function () {
+            bm.set(1);
             var out = '';
             for (var k = 1; k <= 25; k++) {
               var p = u.caesar(CIPHER, -k);
@@ -117,6 +119,7 @@
             b.querySelector('.brute-out').innerHTML = out;
             this.disabled = true;
           });
+          if (bm.get()) b.querySelector('.brute').click();
           api.complete();
         }
       }

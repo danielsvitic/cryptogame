@@ -11,6 +11,7 @@ Podklady z předchozího rozhovoru na claude.ai (stav k 6. 12. 2026) jsou v `CON
 
 - Cílovka: žáci 8. a 9. třídy ZŠ, informatika. Text pište jednoduše a genderově neutrálně, kde to jde.
 - Čistý HTML/CSS/JS bez knihoven a bez sestavování. Skripty jsou klasické `<script>` (ne ES moduly), aby hra fungovala i otevřená přes `file://`.
-- Kapitola = `Akademie.register({...})` v `js/kapitoly/N-nazev.js`. Komponenty (answer, quiz, sort, order, slides, modCalc, alphabet) jsou v `Akademie.u` v `js/app.js`.
+- Kapitola = `Akademie.register({...})` v `js/kapitoly/N-nazev.js`. Komponenty (answer, pair, quiz, sort, order, slides, modCalc, alphabet) jsou v `Akademie.u` v `js/app.js`.
+- Odpovědi se pamatují: každá komponenta si v kroku vezme `u.memo()` (pořadové číslo podle pořadí vytvoření) a při návratu na krok se obnoví. Vlastní interaktivní prvky musí `u.memo()` použít taky.
 - Každá kapitola: nejdřív se učí (learn), pak prolamuje (task/break/quiz).
 - Po změně hru projděte v Playwrightu na počítači i na mobilu a hlídejte chyby v konzoli. Řešení úkolů jsou v `docs/pro-ucitele.md`, při změně je aktualizujte.

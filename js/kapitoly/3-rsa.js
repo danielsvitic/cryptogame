@@ -60,25 +60,27 @@
             numeric: true,
             check: function (v) { return u.int(v) === 221 || 'Přepočítej to.'; },
             success: 'Správně, 221.',
-            onOk: function () {
+            onOk: function (v, restored) {
               tMul = Math.round((Date.now() - t0) / 1000);
               var t1 = Date.now();
               var pb = b.querySelector('.pb');
-              pb.innerHTML = '<p><b>B)</b> Teď obráceně. Číslo <b class="mono">323</b> vzniklo vynásobením dvou prvočísel. Která to jsou?</p>' +
-                '<div class="answer-row two"><input class="p1" inputmode="numeric" placeholder="první" aria-label="první prvočíslo"><span>×</span>' +
-                '<input class="p2" inputmode="numeric" placeholder="druhé" aria-label="druhé prvočíslo"><button class="btn" type="button">Zkontrolovat</button></div><div class="feedback" aria-live="polite"></div>';
-              var fb = pb.querySelector('.feedback');
-              pb.querySelector('button').addEventListener('click', function () {
-                var a = u.int(pb.querySelector('.p1').value), c = u.int(pb.querySelector('.p2').value);
-                if (a === null || c === null) return u.setFb(fb, false, 'Vyplň obě čísla.');
-                if (a * c !== 323) return u.setFb(fb, false, a + ' × ' + c + ' = ' + (a * c) + ', to není 323.');
-                if (!u.isPrime(a) || !u.isPrime(c)) return u.setFb(fb, false, 'Součin sedí, ale obě čísla musí být prvočísla.');
-                this.disabled = true;
-                var tFac = Math.round((Date.now() - t1) / 1000);
-                u.setFb(fb, true, '323 = 17 × 19.');
-                b.querySelector('.pc').innerHTML = '<div class="callout">⏱️ Násobení ti trvalo asi <b>' + tMul + ' s</b>, rozklad asi <b>' + tFac + ' s</b>. ' +
-                  'Čím větší čísla, tím víc ten rozdíl roste. Vynásobit dvě čísla o 300 číslicích zvládne počítač okamžitě. Rozložit výsledek zpátky nedokážou ani ty nejsilnější počítače na světě. Na tom stojí <b>RSA</b>.</div>';
-                api.complete();
+              pb.innerHTML = '<p><b>B)</b> Teď obráceně. Číslo <b class="mono">323</b> vzniklo vynásobením dvou prvočísel. Která to jsou?</p>';
+              var tm = u.memo();
+              u.pair(pb, {
+                ph1: 'první', ph2: 'druhé',
+                check: function (a, c) {
+                  if (a * c !== 323) return a + ' × ' + c + ' = ' + (a * c) + ', to není 323.';
+                  if (!u.isPrime(a) || !u.isPrime(c)) return 'Součin sedí, ale obě čísla musí být prvočísla.';
+                  return true;
+                },
+                success: '323 = 17 × 19.',
+                onOk: function (a, c, restored2) {
+                  var times = tm.get();
+                  if (!restored2 || !times) { times = [tMul, Math.round((Date.now() - t1) / 1000)]; tm.set(times); }
+                  b.querySelector('.pc').innerHTML = '<div class="callout">⏱️ Násobení ti trvalo asi <b>' + times[0] + ' s</b>, rozklad asi <b>' + times[1] + ' s</b>. ' +
+                    'Čím větší čísla, tím víc ten rozdíl roste. Vynásobit dvě čísla o 300 číslicích zvládne počítač okamžitě. Rozložit výsledek zpátky nedokážou ani ty nejsilnější počítače na světě. Na tom stojí <b>RSA</b>.</div>';
+                  api.complete();
+                }
               });
             }
           });
@@ -179,15 +181,12 @@
             var q = Math.floor(N / d), r = N % d;
             out.innerHTML = r === 0 ? '91 : ' + d + ' = <b>' + q + '</b> beze zbytku ✅' : '91 : ' + d + ' = ' + q + ', zbytek ' + r + ' ✗';
           });
-          var p1, p2;
-          var row = u.add(s1, '<div><div class="answer-row two"><input class="p1" inputmode="numeric" placeholder="p" aria-label="p"><span>×</span><input class="p2" inputmode="numeric" placeholder="q" aria-label="q"><button class="btn" type="button">Zkontrolovat</button></div><div class="feedback" aria-live="polite"></div></div>');
-          row.querySelector('button').addEventListener('click', function () {
-            var fb = row.querySelector('.feedback');
-            p1 = u.int(row.querySelector('.p1').value); p2 = u.int(row.querySelector('.p2').value);
-            if (p1 === null || p2 === null) return u.setFb(fb, false, 'Vyplň obě čísla.');
-            if (p1 * p2 !== N || p1 < 2 || p2 < 2) return u.setFb(fb, false, p1 + ' × ' + p2 + ' není 91.');
-            this.disabled = true;
-            u.setFb(fb, true, 'n = 7 × 13. Tajná prvočísla jsou venku!');
+          u.pair(s1, {
+            ph1: 'p', ph2: 'q',
+            check: function (p1, p2) { return (p1 * p2 === N && p1 > 1 && p2 > 1) || p1 + ' × ' + p2 + ' není 91.'; },
+            success: 'n = 7 × 13. Tajná prvočísla jsou venku!',
+            onOk: function (p1, p2, restored) {
+            dv.value = Math.min(p1, p2); dv.dispatchEvent(new Event('input'));
             var s2 = b.querySelector('.s2'); s2.classList.remove('hidden');
             u.answer(s2, {
               label: 'φ =',
@@ -208,7 +207,8 @@
                   numeric: true,
                   check: function (v) { var d = u.int(v); return (d !== null && d > 0 && (E * d) % PHI === 1) || 'Pro tohle d nevyjde 5 · d mod 72 = 1.'; },
                   success: 'Máme soukromý klíč! d = 29.',
-                  onOk: function () {
+                  onOk: function (v) {
+                    dd.value = v; dd.dispatchEvent(new Event('input'));
                     var s4 = b.querySelector('.s4'); s4.classList.remove('hidden');
                     u.modCalc(s4.querySelector('.cc'), CIPHER[0], 29, N);
                     u.answer(s4, {
@@ -217,11 +217,12 @@
                       success: '🔓 Trezor je otevřený! Heslo je <b>' + WORD + '</b>. Šifra je prolomená.',
                       onOk: api.complete
                     });
-                    s4.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    if (!restored) s4.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }
                 });
               }
             });
+            }
           });
         }
       },

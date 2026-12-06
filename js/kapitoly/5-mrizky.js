@@ -22,11 +22,19 @@
     h += '<span></span>';
     for (var i = 0; i <= 9; i++) h += '<span class="g-ax">' + i + '</span>';
     h += '</div><div class="grid-x">x</div></div>';
-    var w = u.add(container, h);
+    var w = u.add(container, h), m = u.memo(), picks = [];
+    function pick(x, y, restored) {
+      var c = w.querySelector('.g-cell[data-x="' + x + '"][data-y="' + y + '"]');
+      if (!c || c.disabled) return;
+      if (!restored) { picks.push([x, y]); m.set(picks); }
+      onPick(x, y, c);
+    }
     w.addEventListener('click', function (e) {
       var c = e.target.closest('.g-cell');
-      if (c && !c.disabled) onPick(+c.dataset.x, +c.dataset.y, c);
+      if (c) pick(+c.dataset.x, +c.dataset.y, false);
     });
+    var saved = m.get();
+    if (Array.isArray(saved)) { picks = saved.slice(); saved.forEach(function (p) { pick(p[0], p[1], true); }); }
     return w;
   }
 

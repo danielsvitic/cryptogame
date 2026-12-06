@@ -10,10 +10,10 @@
   var state = load();
 
   function load() {
-    var empty = { done: {}, score: {}, name: '' };
+    var empty = { done: {}, score: {}, name: '', answers: {} };
     try {
       var s = JSON.parse(localStorage.getItem(STORE) || '{}');
-      return { done: s.done || {}, score: s.score || {}, name: s.name || '' };
+      return { done: s.done || {}, score: s.score || {}, name: s.name || '', answers: s.answers || {} };
     } catch (e) { return empty; }
   }
   function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* soukromý režim */ } }
@@ -25,7 +25,7 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function norm(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase(); }
+  function norm(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); }
   function lettersOnly(s) { return norm(s).replace(/[^A-Z]/g, ''); }
   function caesar(s, k) {
     k = ((k % 26) + 26) % 26;
@@ -56,6 +56,19 @@
     fb.innerHTML = (ok ? '✅ ' : '❌ ') + msg;
   }
 
+  /* ---------- paměť odpovědí ----------
+     Každá komponenta si při vytvoření vezme další pořadové číslo v rámci kroku a ukládá pod ním,
+     co žák vyplnil. Při návratu na krok se odpovědi obnoví ve stejném pořadí. */
+  var curStep = null;
+  function memo() {
+    if (!curStep) return { get: function () {}, set: function () {} };
+    var key = curStep.key, id = curStep.n++;
+    return {
+      get: function () { var a = state.answers[key]; return a ? a[id] : undefined; },
+      set: function (v) { (state.answers[key] = state.answers[key] || {})[id] = v; save(); }
+    };
+  }
+
   /* ---------- komponenty ---------- */
 
   // Políčko na odpověď s tlačítkem „Zkontrolovat“. check(v) vrací true, nebo text chyby.
@@ -72,21 +85,50 @@
     else { input.setAttribute('autocapitalize', 'characters'); }
     var id = 'a' + Math.random().toString(36).slice(2);
     input.id = id; w.querySelector('label').htmlFor = id;
-    function run() {
+    var m = memo();
+    function run(restored) {
       var v = input.value.trim();
       if (!v) { setFb(fb, false, 'Nejdřív něco napiš.'); return; }
       var r = o.check(v);
       if (r === true) {
         setFb(fb, true, o.success || 'Správně!');
         input.disabled = true; btn.disabled = true;
-        if (o.onOk) o.onOk(v);
+        if (!restored) m.set(v);
+        if (o.onOk) o.onOk(v, !!restored);
       } else {
         setFb(fb, false, typeof r === 'string' ? r : 'To není ono, zkus to znovu.');
       }
     }
-    btn.addEventListener('click', run);
-    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+    btn.addEventListener('click', function () { run(false); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(false); });
+    var saved = m.get();
+    if (typeof saved === 'string' && o.check(saved) === true) { input.value = saved; run(true); }
     return { el: w, input: input };
+  }
+
+  // Dvě čísla najednou (např. rozklad na prvočísla). check(a, b) vrací true, nebo text chyby.
+  function pair(container, o) {
+    var w = add(container, '<div class="answer"><div class="answer-row two"><input inputmode="numeric" class="p1"><span>×</span><input inputmode="numeric" class="p2">' +
+      '<button class="btn" type="button">Zkontrolovat</button></div><div class="feedback" aria-live="polite"></div></div>');
+    var i1 = w.querySelector('.p1'), i2 = w.querySelector('.p2'), btn = w.querySelector('button'), fb = w.querySelector('.feedback');
+    i1.placeholder = o.ph1 || ''; i2.placeholder = o.ph2 || '';
+    i1.setAttribute('aria-label', o.ph1 || 'první číslo'); i2.setAttribute('aria-label', o.ph2 || 'druhé číslo');
+    var m = memo();
+    function run(restored) {
+      var a = int(i1.value), b = int(i2.value);
+      if (a === null || b === null) return setFb(fb, false, 'Vyplň obě čísla.');
+      var r = o.check(a, b);
+      if (r !== true) return setFb(fb, false, typeof r === 'string' ? r : 'To není ono.');
+      setFb(fb, true, o.success || 'Správně!');
+      i1.disabled = i2.disabled = btn.disabled = true;
+      if (!restored) m.set([a, b]);
+      if (o.onOk) o.onOk(a, b, !!restored);
+    }
+    btn.addEventListener('click', function () { run(false); });
+    [i1, i2].forEach(function (i) { i.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(false); }); });
+    var saved = m.get();
+    if (saved && saved.length === 2 && o.check(saved[0], saved[1]) === true) { i1.value = saved[0]; i2.value = saved[1]; run(true); }
+    return { el: w };
   }
 
   // Dva řádky abecedy: nahoře původní písmena, dole posunutá o k.
@@ -128,8 +170,11 @@
 
   // Kvíz s výběrem odpovědi. Hotovo, když jsou všechny otázky správně.
   function quiz(container, questions, onDone) {
-    var right = 0;
+    var right = 0, m = memo(), mem = m.get();
+    if (!mem || typeof mem !== 'object') mem = {};
     questions.forEach(function (q, qi) {
+      var qm = mem[qi] || { w: [] };
+      var buttons = {};
       var box = add(container, '<div class="quiz-q"><p class="q-text"><b>' + (qi + 1) + '.</b> ' + q.q + '</p><div class="q-opts"></div><div class="feedback" aria-live="polite"></div></div>');
       var opts = box.querySelector('.q-opts'), fb = box.querySelector('.feedback'), solved = false;
       var order = q.keepOrder ? q.options.map(function (_, i) { return i; }) : shuffle(q.options.map(function (_, i) { return i; }));
@@ -137,20 +182,27 @@
         var o = q.options[i];
         var b = add(opts, '<button type="button" class="opt"></button>');
         b.innerHTML = o.t;
-        b.addEventListener('click', function () {
-          if (solved) return;
-          if (o.ok) {
-            solved = true; b.classList.add('right');
-            opts.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
-            setFb(fb, true, o.why || q.why || 'Správně!');
-            right++;
-            if (right === questions.length && onDone) onDone();
-          } else {
-            b.classList.add('wrong'); b.disabled = true;
-            setFb(fb, false, o.why || 'To není ono.');
-          }
-        });
+        buttons[i] = b;
+        b.addEventListener('click', function () { pick(i, false); });
       });
+      function pick(i, restored) {
+        var o = q.options[i], b = buttons[i];
+        if (solved || !o || !b) return;
+        if (o.ok) {
+          solved = true; b.classList.add('right');
+          opts.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+          setFb(fb, true, o.why || q.why || 'Správně!');
+          if (!restored) { qm.r = i; mem[qi] = qm; m.set(mem); }
+          right++;
+          if (right === questions.length && onDone) onDone();
+        } else {
+          b.classList.add('wrong'); b.disabled = true;
+          setFb(fb, false, o.why || 'To není ono.');
+          if (!restored) { qm.w.push(i); mem[qi] = qm; m.set(mem); }
+        }
+      }
+      (qm.w || []).forEach(function (i) { pick(i, true); });
+      if (typeof qm.r === 'number') pick(qm.r, true);
     });
   }
 
@@ -158,10 +210,11 @@
   function order(container, items, onDone, prompt) {
     var w = add(container, '<div class="order"><p class="hint-text">' + (prompt || 'Ťukej na kroky ve správném pořadí.') + '</p><ol class="order-picked"></ol><div class="order-pool"></div><div class="feedback" aria-live="polite"></div></div>');
     var pool = w.querySelector('.order-pool'), picked = w.querySelector('.order-picked'), fb = w.querySelector('.feedback');
-    var next = 0;
+    var next = 0, m = memo(), btns = [];
     shuffle(items.map(function (t, i) { return { t: t, i: i }; })).forEach(function (it) {
       var b = add(pool, '<button type="button" class="card-btn"></button>');
       b.innerHTML = it.t;
+      btns[it.i] = b;
       b.addEventListener('click', function () {
         if (it.i === next) {
           next++;
@@ -169,6 +222,7 @@
           b.remove();
           fb.className = 'feedback';
           fb.textContent = '';
+          m.set(next);
           if (next === items.length) { setFb(fb, true, 'Pořadí je správně!'); if (onDone) onDone(); }
         } else {
           b.classList.add('shake');
@@ -177,31 +231,43 @@
         }
       });
     });
+    var saved = Math.min(+m.get() || 0, items.length);
+    for (var k = 0; k < saved; k++) btns[k].click();
   }
 
   // Třídění karet do dvou skupin.
   function sort(container, o) {
-    var left = o.items.length;
+    var left = o.items.length, m = memo(), mem = m.get();
+    if (!mem || typeof mem !== 'object') mem = {};
     var w = add(container, '<div class="sort"></div>');
-    o.items.forEach(function (it) {
+    o.items.forEach(function (it, ii) {
+      var cm = mem[ii] || { w: [] }, gbtn = [];
       var c = add(w, '<div class="sort-card"><div class="sort-name"></div><div class="sort-btns"></div><div class="feedback" aria-live="polite"></div></div>');
       c.querySelector('.sort-name').innerHTML = it.name;
       var btns = c.querySelector('.sort-btns'), fb = c.querySelector('.feedback');
       o.groups.forEach(function (g, gi) {
         var b = add(btns, '<button type="button" class="opt small"></button>');
         b.innerHTML = g;
-        b.addEventListener('click', function () {
-          if (gi === it.group) {
-            btns.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
-            b.classList.add('right'); c.classList.add('solved');
-            setFb(fb, true, it.why);
-            if (--left === 0 && o.onDone) o.onDone();
-          } else {
-            b.classList.add('wrong'); b.disabled = true;
-            setFb(fb, false, it.wrong || 'Zkus to ještě promyslet.');
-          }
-        });
+        gbtn[gi] = b;
+        b.addEventListener('click', function () { pick(gi, false); });
       });
+      function pick(gi, restored) {
+        var b = gbtn[gi];
+        if (!b || b.disabled) return;
+        if (gi === it.group) {
+          btns.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+          b.classList.add('right'); c.classList.add('solved');
+          setFb(fb, true, it.why);
+          if (!restored) { cm.r = gi; mem[ii] = cm; m.set(mem); }
+          if (--left === 0 && o.onDone) o.onDone();
+        } else {
+          b.classList.add('wrong'); b.disabled = true;
+          setFb(fb, false, it.wrong || 'Zkus to ještě promyslet.');
+          if (!restored) { cm.w.push(gi); mem[ii] = cm; m.set(mem); }
+        }
+      }
+      (cm.w || []).forEach(function (gi) { pick(gi, true); });
+      if (typeof cm.r === 'number') pick(cm.r, true);
     });
   }
 
@@ -282,7 +348,7 @@
     var rb = root.querySelector('.reset'), armed = false;
     rb.addEventListener('click', function () {
       if (!armed) { armed = true; rb.textContent = '⚠️ Opravdu smazat všechny body? Klikni znovu.'; return; }
-      state = { done: {}, score: {}, name: '' }; save(); showHome();
+      state = { done: {}, score: {}, name: '', answers: {} }; save(); showHome();
     });
     root.querySelectorAll('.ch-card.locked').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); toast('Nejdřív dokonči předchozí kapitolu.'); });
@@ -335,6 +401,7 @@
         if (hi >= step.hints.length) hbtn.remove(); else setLabel();
       });
     }
+    curStep = { key: key, n: 0 };
     step.render(body, api);
     refreshNext();
     root.querySelector('.prev').addEventListener('click', function () {
@@ -413,7 +480,7 @@
     u: {
       ABC: ABC, esc: esc, norm: norm, lettersOnly: lettersOnly, caesar: caesar, modpow: modpow,
       isPrime: isPrime, shuffle: shuffle, int: int, el: el, add: add, setFb: setFb,
-      answer: answer, alphabet: alphabet, modCalc: modCalc, quiz: quiz, order: order, sort: sort, slides: slides, toast: toast
+      answer: answer, pair: pair, memo: memo, alphabet: alphabet, modCalc: modCalc, quiz: quiz, order: order, sort: sort, slides: slides, toast: toast
     }
   };
 })();

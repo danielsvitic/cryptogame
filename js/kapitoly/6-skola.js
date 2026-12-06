@@ -29,9 +29,10 @@
           });
           h += '</div><div class="sys-detail" aria-live="polite"></div>';
           b.innerHTML = h;
-          var seen = {}, n = 0;
+          var seen = {}, n = 0, m = u.memo();
           b.querySelector('.sys-grid').addEventListener('click', function (e) {
             var t = e.target.closest('.sys'); if (!t) return;
+            m.set(Object.keys(seen).concat(seen[t.dataset.i] ? [] : [t.dataset.i]));
             var s = SYSTEMS[+t.dataset.i];
             b.querySelectorAll('.sys').forEach(function (x) { x.classList.remove('cur'); });
             t.classList.add('cur', 'seen');
@@ -45,6 +46,8 @@
               }
             }
           });
+          var saved = m.get();
+          if (Array.isArray(saved)) saved.forEach(function (i) { var t = b.querySelector('.sys[data-i="' + i + '"]'); if (t) t.click(); });
         }
       },
       {
