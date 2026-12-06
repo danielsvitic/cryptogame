@@ -251,7 +251,7 @@
   };
 
   function topbar(back) {
-    return '<div class="topbar">' + (back ? '<a class="link" href="#/">← Mapa akademie</a>' : '<span class="brand">🔐 Šifrovací akademie</span>') +
+    return '<div class="topbar">' + (back ? '<a class="link" href="#">← Mapa akademie</a>' : '<span class="brand">🔐 Šifrovací akademie</span>') +
       '<span class="chip" title="Tvoje body">⭐ <b class="score">' + total() + '</b></span></div>';
   }
 
@@ -267,20 +267,22 @@
       '<div class="chapters">';
     chapters.forEach(function (c, i) {
       var open = unlocked(i), done = state.done[c.id];
-      html += '<a class="ch-card' + (open ? '' : ' locked') + (done ? ' done' : '') + '" href="' + (open ? '#/k/' + c.id + '/0' : '#/') + '"' + (open ? '' : ' aria-disabled="true"') + '>' +
+      html += '<a class="ch-card' + (open ? '' : ' locked') + (done ? ' done' : '') + '" href="' + (open ? '#k-' + c.id + '-0' : '#') + '"' + (open ? '' : ' aria-disabled="true"') + '>' +
         '<span class="ch-icon">' + c.icon + '</span><span class="ch-text"><span class="ch-num">Kapitola ' + (i + 1) + (done ? ' · splněno ✓' : open ? '' : ' · 🔒 zamčeno') + '</span>' +
         '<span class="ch-title">' + c.title + '</span><span class="ch-sum">' + c.summary + '</span></span></a>';
     });
     html += '</div>';
     if (allDone()) {
-      html += '<a class="btn primary big diploma-btn" href="#/diplom">🎓 Získat diplom</a>';
+      html += '<a class="btn primary big diploma-btn" href="#diplom">🎓 Získat diplom</a>';
     }
     html += '<footer class="foot"><p>Hra vychází z událostí a doporučení známých k 6. 12. 2026. Co je nepotvrzené, je ve hře tak označené.</p>' +
       (teacher ? '<p>👩‍🏫 Režim pro učitele: všechny kapitoly jsou odemčené.</p>' : '') +
       '<button type="button" class="link reset">Smazat můj postup</button></footer>';
     root.innerHTML = html;
-    root.querySelector('.reset').addEventListener('click', function () {
-      if (confirm('Opravdu smazat všechny body a postup?')) { state = { done: {}, score: {}, name: '' }; save(); showHome(); }
+    var rb = root.querySelector('.reset'), armed = false;
+    rb.addEventListener('click', function () {
+      if (!armed) { armed = true; rb.textContent = '⚠️ Opravdu smazat všechny body? Klikni znovu.'; return; }
+      state = { done: {}, score: {}, name: '' }; save(); showHome();
     });
     root.querySelectorAll('.ch-card.locked').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); toast('Nejdřív dokonči předchozí kapitolu.'); });
@@ -336,13 +338,13 @@
     step.render(body, api);
     refreshNext();
     root.querySelector('.prev').addEventListener('click', function () {
-      location.hash = si ? '#/k/' + ch.id + '/' + (si - 1) : '#/';
+      location.hash = si ? '#k-' + ch.id + '-' + (si - 1) : '#';
     });
     next.addEventListener('click', function () {
       if (!done) { note.textContent = '⚠️ Nejdřív splň úkol (případně si vezmi nápovědu).'; next.classList.add('shake'); setTimeout(function () { next.classList.remove('shake'); }, 400); return; }
-      if (!last) { location.hash = '#/k/' + ch.id + '/' + (si + 1); return; }
+      if (!last) { location.hash = '#k-' + ch.id + '-' + (si + 1); return; }
       state.done[ch.id] = true; save();
-      location.hash = '#/hotovo/' + ch.id;
+      location.hash = '#hotovo-' + ch.id;
     });
     window.scrollTo(0, 0);
   }
@@ -352,13 +354,13 @@
     root.innerHTML = topbar(true) +
       '<section class="card center done-card"><div class="big-icon">' + ch.icon + '</div><h1>Kapitola splněna!</h1>' +
       '<p class="lead">' + ch.outro + '</p><p>Máš celkem <b>⭐ ' + total() + '</b> bodů.</p>' +
-      '<div class="btn-row">' + (nextCh ? '<a class="btn primary big" href="#/k/' + nextCh.id + '/0">Další kapitola: ' + nextCh.title + ' →</a>' : '<a class="btn primary big" href="#/diplom">🎓 Získat diplom</a>') +
-      '<a class="btn secondary" href="#/">Mapa akademie</a></div></section>';
+      '<div class="btn-row">' + (nextCh ? '<a class="btn primary big" href="#k-' + nextCh.id + '-0">Další kapitola: ' + nextCh.title + ' →</a>' : '<a class="btn primary big" href="#diplom">🎓 Získat diplom</a>') +
+      '<a class="btn secondary" href="#">Mapa akademie</a></div></section>';
     window.scrollTo(0, 0);
   }
 
   function showDiploma() {
-    if (!allDone() && !teacher) { location.hash = '#/'; return; }
+    if (!allDone() && !teacher) { location.hash = '#'; return; }
     var d = new Date();
     root.innerHTML = topbar(true) +
       '<section class="card center no-print"><h1>🎓 Diplom</h1><p>Napiš své jméno, které bude na diplomu.</p>' +
@@ -368,17 +370,20 @@
       '<p>úspěšně absolvoval/a výcvik Šifrovací akademie: Caesarova šifra, veřejný a soukromý klíč, RSA, kvantová hrozba a AI, postkvantová kryptografie a zabezpečení školy.</p>' +
       '<p class="d-score">Získané body: ⭐ ' + total() + ' z ' + maxTotal() + '</p>' +
       '<p class="d-date">' + d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear() + '</p></div></div>' +
-      '<div class="btn-row no-print"><button type="button" class="btn primary print">🖨️ Vytisknout / uložit PDF</button><a class="btn secondary" href="#/">Mapa akademie</a></div>';
+      '<div class="btn-row no-print"><button type="button" class="btn primary print">🖨️ Vytisknout / uložit PDF</button><a class="btn secondary" href="#">Mapa akademie</a></div>';
     var inp = root.querySelector('.dname'), nm = root.querySelector('.d-name');
     inp.value = state.name;
     function upd() { nm.textContent = inp.value.trim() || '—'; state.name = inp.value.trim(); save(); }
     inp.addEventListener('input', upd); upd();
-    root.querySelector('.print').addEventListener('click', function () { window.print(); });
+    root.querySelector('.print').addEventListener('click', function () {
+      try { window.print(); } catch (e) { /* tisk zakázán */ }
+      toast('Když se tisk neotevře, otevři hru přímo v prohlížeči.');
+    });
     window.scrollTo(0, 0);
   }
 
   function route() {
-    var h = location.hash.replace(/^#\/?/, '').split('/');
+    var h = location.hash.replace(/^#\/?/, '').split(/[-\/]/);
     var idx = function (id) { for (var i = 0; i < chapters.length; i++) if (chapters[i].id === id) return i; return -1; };
     if (h[0] === 'k') {
       var ci = idx(h[1]), si = parseInt(h[2], 10) || 0;
