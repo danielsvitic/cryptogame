@@ -2,14 +2,16 @@
 
 Výuková webová hra o šifrách pro 8. a 9. třídu ZŠ (předmět informatika). Žák se v každé kapitole nejdřív naučí, jak šifra funguje, a pak ji zkusí prolomit. Příběh hry vychází z aktuálních událostí z přelomu listopadu a prosince 2026: AI objevila slabiny v dnešní kryptografii a úřady vyzývají k přechodu na postkvantovou kryptografii.
 
+Na začátku si žák vybere stranu: **🛡️ obránce** (zachraň školu před útočníkem Specterem), nebo **🕶️ útočník** (prolom zabezpečení školy). Šifry a úkoly jsou stejné, liší se příběh.
+
 ## Kapitoly
 
 1. **Caesarova šifra**: posun písmen, útok hrubou silou
 2. **Zámek pro každého**: veřejný a soukromý klíč
-3. **RSA: zámek z prvočísel**: prvočísla, modulo, prolomení zprávy útočníka, který napadl školní server
+3. **RSA: zámek z prvočísel**: prvočísla, modulo, prolomení hesla ke školnímu serveru (obránci: zpráva útočníka, útočníci: zpráva správce sítě)
 4. **Kvantová hrozba a AI**: Shorův algoritmus, „ulož teď, rozšifruj později“, události prosince 2026, pravda vs. fáma
 5. **Šifra budoucnosti: rovnice se šumem**: princip ML-KEM
-6. **Mise: zabezpeč školu**: kde škola šifruje, priority, plán přechodu → diplom
+6. **Mise: zabezpeč školu / najdi slabá místa školy**: kde škola šifruje, priority, plán přechodu → diplom
 
 ## Spuštění
 

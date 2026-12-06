@@ -67,7 +67,7 @@
     icon: '🧮',
     title: 'Šifra budoucnosti: rovnice se šumem',
     summary: 'Na čem stojí postkvantová šifra ML-KEM a proč s ní nehne ani kvantový počítač.',
-    outro: 'Postkvantová kryptografie schovává tajemství do rovnic se šumem. S jednou neznámou je to hračka, se stovkami neznámých je to podle všeho, co dnes víme, neřešitelné i pro kvantový počítač. Teď už víš dost na to, abys pomohl(a) zabezpečit školu.',
+    outro: function () { return 'Postkvantová kryptografie schovává tajemství do rovnic se šumem. S jednou neznámou je to hračka, se stovkami neznámých je to podle všeho, co dnes víme, neřešitelné i pro kvantový počítač. ' + (u.role() === 'utocnik' ? 'Teď už víš dost na to, abys našel(a) slabá místa školy.' : 'Teď už víš dost na to, abys pomohl(a) zabezpečit školu.'); },
     steps: [
       {
         kind: 'task',

@@ -10,6 +10,17 @@ Výuková hra do informatiky pro 8. a 9. třídu ZŠ. Běží v prohlížeči na
 - **Pokračování na jiném zařízení:** na mapě je tlačítko „📲 Pokračovat na jiném zařízení“. Hra ukáže QR kód a textový kód postupu. QR kód stačí naskenovat telefonem, hra se otevře a nabídne načtení postupu. Kód jde také zkopírovat a vložit na jiném zařízení. Kód obsahuje body, splněné kapitoly a odpovědi, ne jméno žáka. Body v kódu hra ověří (nejde si jimi přidat víc, než daný úkol dává).
 - QR kód funguje, jen když je hra zveřejněná na webu (např. GitHub Pages). U hry otevřené ze souboru hra místo QR kódu ukáže upozornění a zbude textový kód.
 
+## Dvě strany: obránci a útočníci
+
+Na začátku si žák vybere stranu. Část třídy tak může hrát za obránce a část za útočníky (můžete to i rozdělit sami, třeba podle lavic).
+
+- **🛡️ Obránce:** útočník s přezdívkou Specter napadl školní server ransomwarem. Žák prolomí Specterovu šifru, škola dostane data zpátky a v poslední kapitole připraví školu na přechod na nové šifry.
+- **🕶️ Útočník:** žák se snaží prolomit zabezpečení školy. Prolomí heslo správce sítě ke školnímu serveru (správce zvolil příliš malý klíč RSA) a v poslední kapitole hledá, kde je škola nejzranitelnější a jak se bude bránit.
+
+Šifry, úkoly, body i řešení jsou pro obě strany stejné, liší se jen příběh (úvod, kapitola 3, konec kapitoly 5, kapitola 6 a diplom). Obě strany v závěrečném testu dostanou otázku, že vniknout do cizího systému bez svolení je trestný čin (§ 230 trestního zákoníku). U útočníků to připomíná i poznámka v kapitole 3. Stranu jde kdykoli změnit odkazem „Změnit“ na mapě, body zůstanou. Strana se přenáší i v kódu postupu.
+
+Námět: po hře dejte dohromady útočníka a obránce a ať si řeknou, kde by útočník zaútočil a jak by ho obránce zastavil.
+
 ## Délka a struktura
 
 Celkem zhruba 2 vyučovací hodiny. Kapitoly 1–3 se dají stihnout v první hodině, kapitoly 4–6 ve druhé.
@@ -21,7 +32,7 @@ Celkem zhruba 2 vyučovací hodiny. Kapitoly 1–3 se dají stihnout v první ho
 | 3. RSA | prvočísla, modulo, výroba klíčů RSA | „útok na školní server“: rozklad n, výpočet d, rozšifrování | 25 min |
 | 4. Kvantová hrozba a AI | kvantový počítač, „ulož teď, rozšifruj později“, události 2026 | „Pravda, nebo fáma?“, co přežije | 15 min |
 | 5. Rovnice se šumem | princip postkvantové šifry ML-KEM | hledání řešení se šumem | 15 min |
-| 6. Mise: zabezpeč školu | kde škola používá šifry, priority, plán přechodu | třídění dat, plán, závěrečný test | 15 min |
+| 6. Mise: zabezpeč školu (útočníci: najdi slabá místa školy) | kde škola používá šifry, priority, plán přechodu | třídění dat, plán, závěrečný test | 15 min |
 
 Každý úkol dává body (celkem 215). Nápověda stojí 3 body (úkol ale dá vždy aspoň polovinu bodů). Na konci si žák vytiskne nebo uloží diplom do PDF.
 
@@ -50,7 +61,7 @@ Kapitoly 2, 4 a 6 mají pro všechny stejný obsah, liší se jen pořadí odpov
 - 13 × 17 = `221`; 323 = `17 × 19`
 - 23 mod 6 = `5`; 100 mod 7 = `2`
 - RSA (n = 55, e = 3, d = 27): 4³ = `64`, 64 mod 55 = `9` (zašifrovaná zpráva), 9²⁷ mod 55 = `4` (rozšifrování na kalkulačce)
-- Specterova zpráva: n = 91 = `7 × 13`, φ = `72`, d = `29`, zpráva `76 · 51 · 63 · 44` → 20, 25, 7, 18 → **`TYGR`**
+- Specterova zpráva (u útočníků zpráva správce sítě): n = 91 = `7 × 13`, φ = `72`, d = `29`, zpráva `76 · 51 · 63 · 44` → 20, 25, 7, 18 → **`TYGR`**
 
 **Kapitola 4**
 - Pravda: výzva NSA k urychlení; firmy tají podrobnosti kvůli útočníkům
@@ -60,9 +71,9 @@ Kapitoly 2, 4 a 6 mají pro všechny stejný obsah, liší se jen pořadí odpov
 **Kapitola 5:** podle zadání žáka (viz režim pro učitele). Ukázka: bez šumu x + y = 11, 2x + y = 15 → `x = 4, y = 7`; se šumem (x + y ≈ 12, 2x + y ≈ 14) připadají v úvahu `(2, 9), (3, 8), (3, 9), (4, 7)`. Hra vždy volí rovnice tak, aby se šumem vyšly 3 až 6 možnosti.
 
 **Kapitola 6**
-- Tajné roky: zdravotní údaje, známky, údaje zaměstnanců. Tajné krátce / vůbec: jídelníček, výsledky přijímaček před zveřejněním, rozvrh
+- Tajné roky (útočníci: cenné i za roky): zdravotní údaje, známky, údaje zaměstnanců. Tajné krátce / vůbec (útočníci: brzy bezcenné): jídelníček, výsledky přijímaček před zveřejněním, rozvrh
 - Plán: inventura → posouzení rizik → priority → výměna
-- Test: 2030; aktualizace; ověřit u oficiálních zdrojů; hybrid jako pojistka
+- Test: 2030; aktualizace; ověřit u oficiálních zdrojů; hybrid jako pojistka; přihlásit se do cizího účtu bez svolení je trestný čin
 
 ## Věcná správnost
 

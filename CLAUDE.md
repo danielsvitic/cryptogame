@@ -15,5 +15,6 @@ Podklady z předchozího rozhovoru na claude.ai (stav k 6. 12. 2026) jsou v `CON
 - Odpovědi se pamatují: každá komponenta si v kroku vezme `u.memo()` (pořadové číslo podle pořadí vytvoření) a při návratu na krok se obnoví. Vlastní interaktivní prvky musí `u.memo()` použít taky.
 - Přenos postupu (`#prenos`, odkaz `#postup-KÓD`): JSON s body, kapitolami a odpověďmi (bez jména), komprimovaný (deflate-raw) a v base64url. Při načtení se ověřuje (`sanitize`). QR kódy kreslí vlastní `js/qr.js`; po změně ho ověřte čtečkou (např. zxing-cpp).
 - Každý hráč má vlastní zadání: `state.seed` (přenáší se v kódu postupu), `u.rng('název')` dává pro hráče stálou náhodu. Kapitoly 1, 3 a 5 mají funkci `P()`, která z ní vyrobí zadání. Kroky mají `hints` jako funkci a `solution()`, které se ukáže v režimu `?ucitel`.
+- Dvě strany (`state.role`: `obrance` / `utocnik`, výběr na `#role`, přenáší se v kódu postupu jako `o`). Úkoly a body jsou stejné, liší se jen texty: `title`, `summary`, `outro` a název kroku mohou být funkce, v kapitole se ptejte `u.role()`. Pořadí komponent (`u.memo()`) musí být pro obě strany stejné.
 - Každá kapitola: nejdřív se učí (learn), pak prolamuje (task/break/quiz).
 - Po změně hru projděte v Playwrightu na počítači i na mobilu a hlídejte chyby v konzoli. Řešení úkolů jsou v `docs/pro-ucitele.md`, při změně je aktualizujte.

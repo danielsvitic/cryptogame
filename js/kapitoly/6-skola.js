@@ -11,18 +11,28 @@
     ['🏠', 'Připojení učitelů z domova (VPN)', 'Šifrovaný tunel do školní sítě (RSA, eliptické křivky).', 'Útočník by se mohl dostat do školní sítě.']
   ];
 
+  function utok() { return u.role() === 'utocnik'; }
+
   Akademie.register({
     id: 'skola',
     icon: '🏫',
-    title: 'Mise: zabezpeč školu',
-    summary: 'Kde všude škola používá šifry, co je nejcitlivější a jak naplánovat přechod.',
-    outro: 'Splnil(a) jsi všechny mise Šifrovací akademie! Víš, jak šifry fungují, jak se prolamují, proč je teď kolem nich poplach a co se s tím dá dělat. Vyzvedni si diplom.',
+    title: function () { return utok() ? 'Mise: najdi slabá místa školy' : 'Mise: zabezpeč školu'; },
+    summary: function () {
+      return utok() ? 'Kde všude škola používá šifry, co má pro útočníka největší cenu a jak se škola bude bránit.'
+        : 'Kde všude škola používá šifry, co je nejcitlivější a jak naplánovat přechod.';
+    },
+    outro: function () {
+      return utok() ? 'Splnil(a) jsi všechny mise na straně útočníků! Víš, jak šifry fungují, jak se prolamují a kde je škola zranitelná. A taky víš, co musí obránci opravit, aby tě zastavili. Vyzvedni si diplom.'
+        : 'Splnil(a) jsi všechny mise Šifrovací akademie! Víš, jak šifry fungují, jak se prolamují, proč je teď kolem nich poplach a co se s tím dá dělat. Vyzvedni si diplom.';
+    },
     steps: [
       {
         kind: 'mission',
         title: 'Kde všude škola šifruje',
         render: function (b, api) {
-          var h = '<div class="story">📨 Data ze Specterova útoku se podařilo zachránit. Vedení školy ale teď čte zprávy o NSA a BSI a ptá se: <b>„Jsme připravení na to, co přijde? Týká se to i nás?“</b> Tvým úkolem je to zjistit.</div>' +
+          var h = (utok()
+            ? '<div class="story">🕶️ Heslo ke školnímu serveru máš. Teď chceš zjistit, kde všude škola spoléhá na šifry, které by šly prolomit. Každé takové místo je <b>možný cíl</b>.</div>'
+            : '<div class="story">📨 Data ze Specterova útoku se podařilo zachránit. Vedení školy ale teď čte zprávy o NSA a BSI a ptá se: <b>„Jsme připravení na to, co přijde? Týká se to i nás?“</b> Tvým úkolem je to zjistit.</div>') +
             '<p>Ťukni na každou část školní IT a podívej se, jakou kryptografii používá a co by hrozilo, kdyby ji někdo prolomil. Prozkoumáno: <b class="cnt">0</b> z ' + SYSTEMS.length + '</p><div class="sys-grid">';
           SYSTEMS.forEach(function (s, i) {
             h += '<button type="button" class="sys" data-i="' + i + '"><span class="sys-icon">' + s[0] + '</span><span>' + s[1] + '</span></button>';
@@ -41,7 +51,8 @@
               seen[t.dataset.i] = 1; n++;
               b.querySelector('.cnt').textContent = n;
               if (n === SYSTEMS.length) {
-                u.add(b, '<div class="callout">✅ Všechno prozkoumáno. Skoro všude, kde se škola spoléhá na <b>RSA nebo eliptické křivky</b>, bude potřeba časem přejít na postkvantovou kryptografii.</div>');
+                u.add(b, '<div class="callout">✅ Všechno prozkoumáno. Skoro všude se škola spoléhá na <b>RSA nebo eliptické křivky</b>. ' +
+                  (utok() ? 'Dokud nepřejde na postkvantovou kryptografii, jsou to pro útočníka možné cíle.</div>' : 'Všude tam bude potřeba časem přejít na postkvantovou kryptografii.</div>'));
                 api.complete();
               }
             }
@@ -52,11 +63,13 @@
       },
       {
         kind: 'mission',
-        title: 'Co musí zůstat tajné nejdéle?',
+        title: function () { return utok() ? 'Co má cenu ukrást už dnes?' : 'Co musí zůstat tajné nejdéle?'; },
         points: 15,
         render: function (b, api) {
-          b.innerHTML = '<p>Vzpomeň si na <b>„ulož teď, rozšifruj později“</b>. Nejvíc spěchá ochrana dat, která musí zůstat tajná ještě za mnoho let. Roztřiď je:</p>';
-          var long = '🗄️ Tajné roky', short = '⏱️ Tajné krátce / vůbec';
+          b.innerHTML = utok()
+            ? '<p>Vzpomeň si na <b>„ulož teď, rozšifruj později“</b>. Útočník si může zašifrovaná data stáhnout už dnes a rozšifrovat je, až to půjde. Má to ale cenu jen u dat, která budou tajná a cenná i za mnoho let. Roztřiď je:</p>'
+            : '<p>Vzpomeň si na <b>„ulož teď, rozšifruj později“</b>. Nejvíc spěchá ochrana dat, která musí zůstat tajná ještě za mnoho let. Roztřiď je:</p>';
+          var long = utok() ? '💰 Cenné i za roky' : '🗄️ Tajné roky', short = utok() ? '🗑️ Brzy bezcenné' : '⏱️ Tajné krátce / vůbec';
           u.sort(b, {
             groups: [long, short],
             items: [
@@ -73,11 +86,13 @@
       },
       {
         kind: 'mission',
-        title: 'Plán přechodu',
+        title: function () { return utok() ? 'Jak se škola bude bránit' : 'Plán přechodu'; },
         points: 10,
         hints: ['Nejdřív musíš vědět, co vůbec ve škole máš.'],
         render: function (b, api) {
-          b.innerHTML = '<p>Německý úřad BSI doporučuje postup ve třech krocích, ke kterým přidáme samotnou výměnu. Seřaď je, jak jdou po sobě:</p>';
+          b.innerHTML = utok()
+            ? '<p>Dobrý útočník zná plán obránců: dokud škola nedokončí výměnu šifer, je zranitelná. Německý úřad BSI obráncům doporučuje postup ve třech krocích, ke kterým přidáme samotnou výměnu. Seřaď je, jak jdou po sobě:</p>'
+            : '<p>Německý úřad BSI doporučuje postup ve třech krocích, ke kterým přidáme samotnou výměnu. Seřaď je, jak jdou po sobě:</p>';
           u.order(b, [
             '📋 <b>Inventura:</b> sepsat, kde všude škola používá šifrování a jaké šifry to jsou.',
             '⚖️ <b>Posouzení rizik:</b> co by se stalo, kdyby někdo danou šifru prolomil?',
@@ -124,6 +139,14 @@
                 { t: 'Protože jsou nové šifry pomalé.', why: 'Důvodem je bezpečnost, ne rychlost.' },
                 { t: 'Protože to nařídil Julius Caesar.', why: '😄 Ten by koukal.' }
               ]
+            },
+            {
+              q: 'Spolužák náhodou zjistí heslo učitele do elektronické žákovské. Smí se tam přihlásit „jen se podívat“?',
+              options: [
+                { t: 'Ne. Přihlásit se do cizího účtu nebo systému bez svolení je trestný čin.', ok: true, why: 'Správně. Trestní zákoník (§ 230) trestá neoprávněný přístup k počítačovému systému, i když nic nezmění. Útočníkem se dá být jen ve hře.' },
+                { t: 'Ano, pokud nic nezmění.', why: 'Ne. Už samotné přihlášení bez svolení je neoprávněný přístup (§ 230 trestního zákoníku).' },
+                { t: 'Ano, když to nikomu neřekne.', why: 'Ne. Neoprávněný přístup je trestný čin, ať se na to přijde, nebo ne. Správně je heslo nahlásit učiteli.' }
+              ]
             }
           ], api.complete);
         }
@@ -140,7 +163,9 @@
             '<li>⚛️ Kvantový počítač by RSA i eliptické křivky prolomil. Proto vznikla <b>postkvantová kryptografie</b>.</li>' +
             '<li>🤖 V prosinci 2026 objevila AI slabiny v části dnešní kryptografie. Úřady proto chtějí přechod <b>urychlit</b>, i když nejde o bezprostřední hrozbu.</li>' +
             '<li>🧮 Nové šifry (ML-KEM, ML-DSA) schovávají tajemství do rovnic se šumem a nové objevy je podle dnešních znalostí neohrožují.</li>' +
-            '<li>🛡️ Přechod začíná inventurou. A každý může pomoct tím, že instaluje aktualizace.</li></ul>' +
+            '<li>🛡️ Přechod začíná inventurou. A každý může pomoct tím, že instaluje aktualizace.</li>' +
+            (utok() ? '<li>🕶️ Útočník hledá nejslabší místo: malý klíč, starou šifru, neaktualizovaný systém. Kdo ví, jak útočníci přemýšlejí, umí se líp bránit.</li>' : '') +
+            '<li>⚖️ Útočit se smí jen ve hře. Vniknout do cizího systému bez svolení je trestný čin.</li></ul>' +
             '<div class="callout">🇨🇿 V Česku má kybernetickou bezpečnost na starosti <b>NÚKIB</b>. K 6. 12. 2026 jsme jeho reakci na tyto události nenašli. Platí jeho doporučení ke kryptografii z března 2026, které dává přednost hybridním šifrám.</div>' +
             '<p>Umělá inteligence je nástroj, který se dá použít na obou stranách. Firmy ji teď používají k tomu, aby slabiny našly a opravily dřív, než je najdou útočníci.</p>';
           api.complete();

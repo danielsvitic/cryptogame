@@ -4,6 +4,12 @@
   'use strict';
 
   var STORE = 'sifrovaci-akademie-v1';
+  // Dvě strany: stejné šifry a úkoly, jiný příběh. Část třídy útočí, část brání.
+  var ROLES = {
+    obrance: { icon: '🛡️', name: 'Obránce', diploma: 'na straně obránců' },
+    utocnik: { icon: '🕶️', name: 'Útočník', diploma: 'na straně útočníků' }
+  };
+  function isRole(r) { return r === 'obrance' || r === 'utocnik'; }
   var HINT_COST = 3;
   var chapters = [];
   var teacher = /[?&]ucitel\b/.test(location.search);
@@ -12,10 +18,11 @@
   // Každý hráč má vlastní „semínko“, ze kterého se generují jeho zadání (zprávy, čísla, klíče).
   function newSeed() { return Math.floor(Math.random() * 4294967296); }
   function load() {
-    var st = { done: {}, score: {}, name: '', answers: {}, seed: newSeed() };
+    var st = { done: {}, score: {}, name: '', answers: {}, seed: newSeed(), role: '' };
     try {
       var s = JSON.parse(localStorage.getItem(STORE) || '{}');
       st.done = s.done || {}; st.score = s.score || {}; st.name = s.name || '';
+      if (isRole(s.role)) st.role = s.role;
       // starší uložení bez semínka měla pevná zadání, jejich odpovědi k novým zadáním nepasují
       if (typeof s.seed === 'number') { st.seed = s.seed; st.answers = s.answers || {}; }
     } catch (e) { /* nic */ }
@@ -43,6 +50,9 @@
     return f;
   }
   function seed() { return state.seed; }
+  function role() { return state.role || 'obrance'; }
+  // Text může být řetězec, nebo funkce (když se liší podle role).
+  function val(x) { return typeof x === 'function' ? x() : x; }
 
   /* ---------- pomocné funkce ---------- */
   var ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -351,8 +361,12 @@
     var html = topbar(false) +
       '<header class="hero"><div class="hero-badge">TAJNÉ · PROSINEC 2026</div>' +
       '<h1>Šifrovací akademie</h1>' +
-      '<p class="lead">Umělá inteligence právě objevila slabiny v šifrách, které chrání internet. Bezpečnostní úřady po celém světě vyhlásily poplach. ' +
-      'Než pomůžeš ochránit svou školu, musíš pochopit, jak šifry fungují a jak se prolamují.</p>' +
+      '<p class="lead">' + (role() === 'utocnik'
+        ? 'Umělá inteligence právě objevila slabiny v šifrách, které chrání internet. Pro útočníka je to šance: zabezpečení škol je často zastaralé. ' +
+          'Tvůj cíl je prolomit zabezpečení školy. Nejdřív ale musíš pochopit, jak šifry fungují a kde mají slabiny.'
+        : 'Umělá inteligence právě objevila slabiny v šifrách, které chrání internet. Bezpečnostní úřady po celém světě vyhlásily poplach. ' +
+          'Než pomůžeš ochránit svou školu, musíš pochopit, jak šifry fungují a jak se prolamují.') + '</p>' +
+      '<p class="role-line">Tvoje strana: <b>' + ROLES[role()].icon + ' ' + ROLES[role()].name + '</b> · <a class="link" href="#role">Změnit</a></p>' +
       '<p class="lead small">Každá kapitola má dvě části: nejdřív se naučíš, jak šifra funguje, a pak ji zkusíš prolomit.</p>' +
       '<div class="progress-line"><span style="width:' + Math.round(100 * total() / Math.max(1, maxTotal())) + '%"></span></div>' +
       '<div class="progress-text">⭐ ' + total() + ' z ' + maxTotal() + ' bodů</div></header>' +
@@ -361,7 +375,7 @@
       var open = unlocked(i), done = state.done[c.id];
       html += '<a class="ch-card' + (open ? '' : ' locked') + (done ? ' done' : '') + '" href="' + (open ? '#k-' + c.id + '-0' : '#') + '"' + (open ? '' : ' aria-disabled="true"') + '>' +
         '<span class="ch-icon">' + c.icon + '</span><span class="ch-text"><span class="ch-num">Kapitola ' + (i + 1) + (done ? ' · splněno ✓' : open ? '' : ' · 🔒 zamčeno') + '</span>' +
-        '<span class="ch-title">' + c.title + '</span><span class="ch-sum">' + c.summary + '</span></span></a>';
+        '<span class="ch-title">' + val(c.title) + '</span><span class="ch-sum">' + val(c.summary) + '</span></span></a>';
     });
     html += '</div>';
     if (allDone()) {
@@ -375,11 +389,32 @@
     var rb = root.querySelector('.reset'), armed = false;
     rb.addEventListener('click', function () {
       if (!armed) { armed = true; rb.textContent = '⚠️ Opravdu smazat všechny body? Klikni znovu.'; return; }
-      state = { done: {}, score: {}, name: '', answers: {}, seed: newSeed() }; save(); showHome();
+      state = { done: {}, score: {}, name: '', answers: {}, seed: newSeed(), role: '' }; save(); showRole();
     });
     root.querySelectorAll('.ch-card.locked').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); toast('Nejdřív dokonči předchozí kapitolu.'); });
     });
+  }
+
+  function showRole() {
+    var card = function (id, title, text) {
+      return '<button type="button" class="role-card' + (state.role === id ? ' cur' : '') + '" data-role="' + id + '">' +
+        '<span class="role-icon">' + ROLES[id].icon + '</span><span class="role-title">' + title + '</span><span class="role-text">' + text + '</span></button>';
+    };
+    root.innerHTML = topbar(!!state.role) +
+      '<header class="hero"><div class="hero-badge">TAJNÉ · PROSINEC 2026</div><h1>Vyber si stranu</h1>' +
+      '<p class="lead">Umělá inteligence právě objevila slabiny v šifrách, které chrání internet. Na čí straně budeš?</p></header>' +
+      '<div class="roles">' +
+      card('obrance', 'Obránce: zachraň školu', 'Útočník s přezdívkou Specter napadl školní server. Prolomíš jeho šifru, získáš data zpátky a připravíš školu na budoucnost.') +
+      card('utocnik', 'Útočník: prolom zabezpečení školy', 'Najdeš slabiny ve školním zabezpečení, prolomíš heslo ke školnímu serveru a zjistíš, kde je škola nejzranitelnější.') +
+      '</div><p class="small center">Obě strany se naučí stejné šifry, liší se příběhem. Stranu můžeš později změnit, body zůstanou.</p>';
+    root.querySelectorAll('.role-card').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.role = b.getAttribute('data-role'); save();
+        if (location.hash === '' || location.hash === '#') showHome(); else location.hash = '#';
+      });
+    });
+    window.scrollTo(0, 0);
   }
 
   function showStep(ci, si) {
@@ -388,14 +423,14 @@
     var hintsUsed = 0;
     var dots = ch.steps.map(function (s, i) {
       var cls = i === si ? 'cur' : (!s.points || state.score[ch.id + ':' + i] !== undefined) && i < si ? 'ok' : '';
-      return '<span class="dot ' + cls + '" title="' + esc(s.title) + '"></span>';
+      return '<span class="dot ' + cls + '" title="' + esc(val(s.title)) + '"></span>';
     }).join('');
     var last = si === ch.steps.length - 1;
     root.innerHTML = topbar(true) +
-      '<div class="chapter-head"><span class="ch-icon">' + ch.icon + '</span><div><div class="ch-num">Kapitola ' + (ci + 1) + ' · krok ' + (si + 1) + ' z ' + ch.steps.length + '</div><h1>' + ch.title + '</h1></div></div>' +
+      '<div class="chapter-head"><span class="ch-icon">' + ch.icon + '</span><div><div class="ch-num">Kapitola ' + (ci + 1) + ' · krok ' + (si + 1) + ' z ' + ch.steps.length + '</div><h1>' + val(ch.title) + '</h1></div></div>' +
       '<div class="dots">' + dots + '</div>' +
       '<section class="card step"><div class="kind kind-' + step.kind + '">' + kinds[step.kind] + (step.points ? ' · ' + step.points + ' ⭐' : '') + '</div>' +
-      '<h2>' + step.title + '</h2><div class="step-body"></div><div class="hints"></div></section>' +
+      '<h2>' + val(step.title) + '</h2><div class="step-body"></div><div class="hints"></div></section>' +
       '<nav class="step-nav"><button type="button" class="btn secondary prev">' + (si ? '← Zpět' : '← Mapa') + '</button>' +
       '<button type="button" class="btn primary next">' + (last ? 'Dokončit kapitolu ✓' : 'Další →') + '</button></nav>' +
       '<p class="next-note" aria-live="polite"></p>';
@@ -451,8 +486,8 @@
     var ch = chapters[ci], nextCh = chapters[ci + 1];
     root.innerHTML = topbar(true) +
       '<section class="card center done-card"><div class="big-icon">' + ch.icon + '</div><h1>Kapitola splněna!</h1>' +
-      '<p class="lead">' + (typeof ch.outro === 'function' ? ch.outro() : ch.outro) + '</p><p>Máš celkem <b>⭐ ' + total() + '</b> bodů.</p>' +
-      '<div class="btn-row">' + (nextCh ? '<a class="btn primary big" href="#k-' + nextCh.id + '-0">Další kapitola: ' + nextCh.title + ' →</a>' : '<a class="btn primary big" href="#diplom">🎓 Získat diplom</a>') +
+      '<p class="lead">' + val(ch.outro) + '</p><p>Máš celkem <b>⭐ ' + total() + '</b> bodů.</p>' +
+      '<div class="btn-row">' + (nextCh ? '<a class="btn primary big" href="#k-' + nextCh.id + '-0">Další kapitola: ' + val(nextCh.title) + ' →</a>' : '<a class="btn primary big" href="#diplom">🎓 Získat diplom</a>') +
       '<a class="btn secondary" href="#">Mapa akademie</a></div></section>';
     window.scrollTo(0, 0);
   }
@@ -478,7 +513,7 @@
   var canZip = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
 
   function packProgress() {
-    var json = JSON.stringify({ v: 1, r: state.seed, d: Object.keys(state.done), s: state.score, a: state.answers });
+    var json = JSON.stringify({ v: 1, r: state.seed, o: state.role, d: Object.keys(state.done), s: state.score, a: state.answers });
     var bytes = new TextEncoder().encode(json);
     if (!canZip) return Promise.resolve('p' + b64u(bytes));
     return pipe(bytes, new CompressionStream('deflate-raw')).then(function (z) { return 'z' + b64u(z); });
@@ -504,7 +539,7 @@
   // Převezme jen to, co ve hře opravdu existuje, a body nejvýš do maxima kroku.
   function sanitize(o) {
     if (!o || o.v !== 1) throw new Error('verze');
-    var res = { done: {}, score: {}, answers: {}, seed: (typeof o.r === 'number' && o.r >= 0 && o.r < 4294967296) ? Math.floor(o.r) : null }, steps = {};
+    var res = { done: {}, score: {}, answers: {}, seed: (typeof o.r === 'number' && o.r >= 0 && o.r < 4294967296) ? Math.floor(o.r) : null, role: isRole(o.o) ? o.o : '' }, steps = {};
     chapters.forEach(function (c) { c.steps.forEach(function (st, i) { steps[c.id + ':' + i] = st.points || 0; }); });
     (Array.isArray(o.d) ? o.d : []).forEach(function (id) {
       if (chapters.some(function (c) { return c.id === id; })) res.done[id] = true;
@@ -575,7 +610,7 @@
         (total() > 0 ? '<p class="callout warn">Na tomhle zařízení už máš <b>⭐ ' + total() + '</b> bodů. Načtením kódu tento postup nahradíš.</p>' : '') +
         '<div class="btn-row"><button type="button" class="btn primary big ok">Načíst postup</button><a class="btn secondary" href="#">Zrušit</a></div>';
       card.querySelector('.ok').addEventListener('click', function () {
-        state.done = p.done; state.score = p.score; state.answers = p.answers; if (p.seed !== null) state.seed = p.seed; save();
+        state.done = p.done; state.score = p.score; state.answers = p.answers; if (p.seed !== null) state.seed = p.seed; if (p.role) state.role = p.role; save();
         location.hash = '#';
         if (location.hash === '' || location.hash === '#') showHome();
         toast('Postup načten: ⭐ ' + pts);
@@ -598,7 +633,7 @@
       '<div class="answer-row narrow"><input class="dname" maxlength="40" placeholder="Jméno a příjmení" autocomplete="name"></div></section>' +
       '<div class="diploma"><div class="d-inner"><div class="d-seal">🔐</div><div class="d-small">Šifrovací akademie</div><h1>Diplom</h1>' +
       '<p>Tímto potvrzujeme, že</p><div class="d-name">—</div>' +
-      '<p>úspěšně absolvoval/a výcvik Šifrovací akademie: Caesarova šifra, veřejný a soukromý klíč, RSA, kvantová hrozba a AI, postkvantová kryptografie a zabezpečení školy.</p>' +
+      '<p>úspěšně absolvoval/a výcvik Šifrovací akademie ' + ROLES[role()].diploma + ': Caesarova šifra, veřejný a soukromý klíč, RSA, kvantová hrozba a AI, postkvantová kryptografie a zabezpečení školy.</p>' +
       '<p class="d-score">Získané body: ⭐ ' + total() + ' z ' + maxTotal() + '</p>' +
       '<p class="d-date">' + d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear() + '</p></div></div>' +
       '<div class="btn-row no-print"><button type="button" class="btn primary print">🖨️ Vytisknout / uložit PDF</button><a class="btn secondary" href="#">Mapa akademie</a></div>';
@@ -621,6 +656,7 @@
       return showImport(code);
     }
     var h = location.hash.replace(/^#\/?/, '').split(/[-\/]/);
+    if (h[0] === 'role' || !state.role) return showRole();
     var idx = function (id) { for (var i = 0; i < chapters.length; i++) if (chapters[i].id === id) return i; return -1; };
     if (h[0] === 'k') {
       var ci = idx(h[1]), si = parseInt(h[2], 10) || 0;
@@ -651,7 +687,7 @@
     },
     u: {
       ABC: ABC, esc: esc, norm: norm, lettersOnly: lettersOnly, caesar: caesar, modpow: modpow,
-      isPrime: isPrime, shuffle: shuffle, rng: rng, seed: seed, teacher: teacher, int: int, el: el, add: add, setFb: setFb,
+      isPrime: isPrime, shuffle: shuffle, rng: rng, seed: seed, role: role, teacher: teacher, int: int, el: el, add: add, setFb: setFb,
       answer: answer, pair: pair, memo: memo, alphabet: alphabet, modCalc: modCalc, quiz: quiz, order: order, sort: sort, slides: slides, toast: toast
     }
   };

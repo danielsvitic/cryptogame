@@ -62,11 +62,28 @@
     x.addEventListener('input', draw); n.addEventListener('input', draw); draw();
   }
 
+  function utok() { return u.role() === 'utocnik'; }
+  function storyObrana() {
+    return '<div class="story">🚨 Někdo se v noci naboural do <b>sítě naší školy</b> a programem typu <b>ransomware</b> zašifroval školní server se známkami a osobními údaji žáků. Za jejich vrácení chce výkupné v bitcoinech. ' +
+      'Policie útočníka zná jen pod přezdívkou <b>„Specter“</b>, kterou používá na hackerských fórech. ' +
+      'Při vyšetřování zachytila zprávu, kterou si Specter poslal sám sobě na svůj druhý počítač: <b>heslo k serveru</b>, kde schovává klíč k datům školy. ' +
+      'Zprávu zašifroval svým veřejným klíčem RSA, takže ji měl umět přečíst jen on. Když ji prolomíš, policie se na server dostane.</div>' +
+      '<p class="small">Ransomware je vyděračský program: zašifruje data oběti a za jejich vrácení chce peníze.</p>';
+  }
+  function storyUtok() {
+    return '<div class="story">🕶️ Tvůj cíl je <b>školní server</b> se známkami a osobními údaji žáků. Ve školní síti se ti podařilo zachytit zprávu, kterou si <b>správce sítě</b> poslal na svůj druhý počítač: <b>heslo k serveru</b>. ' +
+      'Zašifroval ji svým veřejným klíčem RSA, takže ji měl umět přečíst jen on. Správce ale udělal chybu: zvolil <b>příliš malý klíč</b>. Prolom ho a jsi uvnitř.</div>' +
+      '<p class="small">⚖️ Tohle je jen hra. Ve skutečnosti je vniknutí do cizího počítače nebo sítě bez svolení trestný čin.</p>';
+  }
+
   Akademie.register({
     id: 'rsa',
     icon: '🔢',
     title: 'RSA: zámek z prvočísel',
-    summary: 'Násobit je snadné, rozkládat těžké. Postav si RSA a prolom zprávu útočníka, který napadl školu.',
+    summary: function () {
+      return utok() ? 'Násobit je snadné, rozkládat těžké. Postav si RSA a prolom heslo ke školnímu serveru.'
+        : 'Násobit je snadné, rozkládat těžké. Postav si RSA a prolom zprávu útočníka, který napadl školu.';
+    },
     outro: function () { return 'RSA šlo prolomit jen proto, že číslo ' + P().N + ' je malé. Skutečné klíče mají přes 600 číslic a běžné počítače je rozložit nedokážou. Jenže co kdyby existoval úplně jiný druh počítače? A co když na slabinu přijde umělá inteligence?'; },
     steps: [
       {
@@ -231,14 +248,10 @@
         render: function (b, api) {
           var p = P(), N = p.N, E = p.E, PHI = p.PHI, D = p.D, WORD = p.WORD, CIPHER = p.CIPHER;
           b.innerHTML =
-            '<div class="story">🚨 Někdo se v noci naboural do <b>sítě naší školy</b> a programem typu <b>ransomware</b> zašifroval školní server se známkami a osobními údaji žáků. Za jejich vrácení chce výkupné v bitcoinech. ' +
-            'Policie útočníka zná jen pod přezdívkou <b>„Specter“</b>, kterou používá na hackerských fórech. ' +
-            'Při vyšetřování zachytila zprávu, kterou si Specter poslal sám sobě na svůj druhý počítač: <b>heslo k serveru</b>, kde schovává klíč k datům školy. ' +
-            'Zprávu zašifroval svým veřejným klíčem RSA, takže ji měl umět přečíst jen on. Když ji prolomíš, policie se na server dostane.</div>' +
-            '<p class="small">Ransomware je vyděračský program: zašifruje data oběti a za jejich vrácení chce peníze.</p>' +
-            '<div class="keys"><div class="key pub">🔓 Specterův veřejný klíč<br><b class="mono">n = ' + N + ', e = ' + E + '</b></div>' +
+            (utok() ? storyUtok : storyObrana)(N, E) +
+            '<div class="keys"><div class="key pub">🔓 ' + (utok() ? 'Veřejný klíč správce sítě' : 'Specterův veřejný klíč') + '<br><b class="mono">n = ' + N + ', e = ' + E + '</b></div>' +
             '<div class="key msg">✉️ Zachycená zpráva<br><b class="mono">' + CIPHER.join(' · ') + '</b></div></div>' +
-            '<p>Každé číslo je jedno písmeno (A = 1, B = 2, … Z = 26). Abychom zprávu přečetli, potřebujeme <b>soukromý klíč d</b>. Postupuj jako Bára, jen pozpátku:</p>' +
+            '<p>Každé číslo je jedno písmeno (A = 1, B = 2, … Z = 26). Abys zprávu přečetl(a), potřebuješ <b>soukromý klíč d</b>. Postupuj jako Bára, jen pozpátku:</p>' +
             '<div class="stage s1"><h3>1. Rozlož n na prvočísla</h3>' +
             '<div class="helper"><label class="field inline">Zkus vydělit ' + N + ' číslem <input class="dv" inputmode="numeric" placeholder="2"></label><span class="dv-out"></span></div></div>' +
             '<div class="stage s2 hidden"><h3>2. Spočítej φ = (p − 1) · (q − 1)</h3></div>' +
@@ -285,9 +298,11 @@
                     var s4 = b.querySelector('.s4'); s4.classList.remove('hidden');
                     u.modCalc(s4.querySelector('.cc'), CIPHER[0], D, N);
                     u.answer(s4, {
-                      label: 'Specterovo heslo k serveru:',
+                      label: utok() ? 'Heslo správce ke školnímu serveru:' : 'Specterovo heslo k serveru:',
                       check: function (v) { return u.lettersOnly(v) === WORD || 'Tohle heslo server nepustí. Zkontroluj všechna čísla.'; },
-                      success: '🔓 Heslo je <b>' + WORD + '</b>. Policie se dostala na Specterův server a škola dostane svá data zpátky bez výkupného. Šifra je prolomená.',
+                      success: utok()
+                        ? '🔓 Heslo je <b>' + WORD + '</b>. Jsi uvnitř školního serveru! Správce sítě udělal chybu: zvolil příliš malý klíč. Šifra je prolomená.'
+                        : '🔓 Heslo je <b>' + WORD + '</b>. Policie se dostala na Specterův server a škola dostane svá data zpátky bez výkupného. Šifra je prolomená.',
                       onOk: api.complete
                     });
                     if (!restored) s4.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -306,7 +321,7 @@
           var digits = '';
           for (var i = 0; i < 617; i++) digits += i === 0 ? 1 + Math.floor(Math.random() * 9) : Math.floor(Math.random() * 10);
           b.innerHTML =
-            '<p>Specterovu zprávu šlo prolomit jen proto, že použil malé číslo ' + P().N + '. Se skutečně velkým klíčem by to tak snadno nešlo. Skutečné RSA (RSA-2048) používá n s <b>617 číslicemi</b>. Takhle nějak vypadá (číslice jsou tu náhodné, jen pro ukázku velikosti):</p>' +
+            '<p>' + (utok() ? 'Zprávu správce sítě' : 'Specterovu zprávu') + ' šlo prolomit jen proto, že použil malé číslo ' + P().N + '. Se skutečně velkým klíčem by to tak snadno nešlo. Skutečné RSA (RSA-2048) používá n s <b>617 číslicemi</b>. Takhle nějak vypadá (číslice jsou tu náhodné, jen pro ukázku velikosti):</p>' +
             '<div class="mono bignum">' + digits + '</div>' +
             '<p>Rozložit takové číslo na prvočísla by běžným počítačům trvalo nepředstavitelně dlouho.</p>' +
             '<div class="callout">📱 Vedle RSA se používá i <b>kryptografie na eliptických křivkách</b> (ECC). Stojí na jiné těžké úloze a stačí jí mnohem menší klíče ' +

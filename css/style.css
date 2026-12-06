@@ -58,6 +58,17 @@ b { color: #fff; }
 .ch-card.done { border-color: rgba(74, 222, 128, .5); }
 .ch-card.locked { opacity: .5; }
 .ch-card.locked:hover { transform: none; border-color: var(--line); }
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 8px 0 14px; }
+.role-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 18px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); color: var(--text); font: inherit; text-align: center; cursor: pointer; transition: transform .15s, border-color .15s; }
+.role-card:hover, .role-card:focus-visible { transform: translateY(-2px); border-color: var(--accent); }
+.role-card[data-role="utocnik"]:hover, .role-card[data-role="utocnik"]:focus-visible { border-color: var(--bad); }
+.role-card.cur { border-color: var(--ok); }
+.role-icon { font-size: 3rem; line-height: 1; }
+.role-title { font-size: 1.15rem; font-weight: 700; }
+.role-text { color: var(--muted); font-size: .95rem; }
+.role-line { color: var(--muted); margin: 6px 0 10px; }
+.center { text-align: center; }
+@media (max-width: 560px) { .roles { grid-template-columns: 1fr; } }
 .ch-icon { font-size: 2rem; width: 52px; height: 52px; display: grid; place-items: center; background: var(--panel2); border-radius: 12px; flex: none; }
 .ch-text { display: flex; flex-direction: column; }
 .ch-num { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
