@@ -66,7 +66,7 @@
     id: 'mrizky',
     icon: '🧮',
     briefing: {
-      obrance: function (n) { return { from: 'Specter', text: 'Vyhrál(a) jsi jedno kolo, ' + n + '. Až vaše staré šifry padnou, vrátím se. 🕶️<br><br>Ředitelka: „Musíme vědět, jaké šifry Spectera zastaví.“' }; },
+      obrance: function (n) { return { from: 'Specter', text: 'Vyhrál(a) jsi jedno kolo, ' + n + '. Až vaše staré šifry padnou, vrátím se. <span class="ico-dark">🕶️</span><br><br>Ředitelka: „Musíme vědět, jaké šifry Spectera zastaví.“' }; },
       utocnik: function (n) { return { from: 'Zachycený e-mail správce sítě', text: '„Přecházíme na postkvantové šifry, ty prý neprolomí ani kvantový počítač.“<br>' + n + ', zjisti, jestli je to pravda a s čím budeš mít co dělat.' }; }
     },
     debrief: { obrance: 'Nový štít pochopen', utocnik: 'Nová obrana prozkoumána' },
@@ -200,7 +200,7 @@
             '<div class="callout">🤝 <b>Pojistka:</b> ML-KEM se zatím používá <b>hybridně</b>, tedy společně se starou šifrou (eliptickou křivkou). Útočník by musel prolomit obě. ' +
             'Proč? Nové šifry jsou mladé. Jedna kandidátka na postkvantovou šifru (SIKE) byla v roce 2022 prolomená na obyčejném notebooku.</div>' +
             '<div class="callout warn">⏳ <b>Co ještě chybí:</b> domluva na klíči už je z velké části postkvantová, ale <b>podpisy a certifikáty</b> webů se teprve mění. Postkvantové podpisy jsou totiž mnohem větší (asi 2 400 bajtů místo 64).</div>' +
-            '<p>🔍 <b>Zkus doma:</b> na počítači otevři v prohlížeči Chrome nějaký web, stiskni F12 a otevři záložku <i>Security</i> (Zabezpečení). Pokud tam uvidíš <span class="mono">X25519MLKEM768</span>, tvoje spojení je postkvantové.</p>';
+            '<p>🔍 <b>Zkus doma:</b> na počítači otevři v prohlížeči Chrome nějaký web, stiskni F12 a otevři záložku <i>Security</i> (v novějších verzích se jmenuje <i>Privacy and security</i> a může být schovaná pod šipkou »). Pokud tam uvidíš <span class="mono">X25519MLKEM768</span>, tvoje spojení je postkvantové.</p>';
           api.complete();
         }
       }

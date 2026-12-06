@@ -3,12 +3,12 @@
 (function () {
   'use strict';
 
-  var VERSION = '5';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
+  var VERSION = '6';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
   var STORE = 'sifrovaci-akademie-v1';
   // Dvě strany: stejné šifry a úkoly, jiný příběh. Část třídy útočí, část brání.
   var ROLES = {
     obrance: { icon: '🛡️', name: 'Obránce', diploma: 'na straně obránců' },
-    utocnik: { icon: '🕶️', name: 'Útočník', diploma: 'na straně útočníků' }
+    utocnik: { icon: '<span class="ico-dark">🕶️</span>', name: 'Útočník', diploma: 'na straně útočníků' }
   };
   function isRole(r) { return r === 'obrance' || r === 'utocnik'; }
   var HINT_COST = 3;
@@ -52,8 +52,34 @@
   }
   function seed() { return state.seed; }
   function role() { return state.role || 'obrance'; }
-  // Křestní jméno pro oslovení (první slovo ze zadaného jména), už ošetřené pro HTML.
-  function name() { return esc((state.name || '').trim().split(/\s+/)[0] || 'agente'); }
+  // Oslovení: křestní jméno (první slovo ze zadaného jména) v 5. pádě, už ošetřené pro HTML.
+  function name() { var n = (state.name || '').trim().split(/\s+/)[0]; return n ? esc(vokativ(n)) : 'agente'; }
+  // 5. pád jen u běžných českých jmen ze seznamu; ostatní jména necháváme v 1. pádě, aby je hra nekomolila.
+  var VOK_M = ('adam alan albert aleš alex alexandr alois antonín arnošt artur bedřich benjamin bohdan bohumil boris bořek břetislav ctibor čeněk dalibor damián dan daniel david denis dominik dušan eduard emil erik evžen felix filip františek hynek ' +
+    'ignác igor ivan jáchym jakub jan jarda jaromír jaroslav jindřich jirka jonáš josef kamil karel kevin kristián kryštof kuba ladislav leon leoš libor lubomír luboš luděk ludvík lukáš marcel marek marian martin matěj matouš matyáš max maxmilián michael michal mikuláš milan miloslav miloš miroslav míra ' +
+    'nikolas oldřich oliver ondra ondřej oskar ota otakar patrik pavel pepa petr prokop přemysl radek radim radovan richard robert robin roman rostislav rudolf samuel sebastian sebastián silvestr stanislav svatopluk šimon štěpán tadeáš teodor tobiáš tom tomáš vašek václav viktor vilém vincent vít vítek vladimír vladislav vlastimil vojta vojtěch zbyněk zdeněk honza').split(' ');
+  var VOK_F = ('adéla adriana agáta alena alexandra alžběta amálie andrea aneta anežka anna anička apolena barbora bára bohdana daniela dana denisa diana dominika dorota eliška ela ema emma emilie eva gabriela hana hanka helena ivana iveta izabela jana jarmila jaroslava jiřina jitka johana jolana julia kamila karolína kateřina katka klára kristina kristýna laura lenka leona libuše linda lucka ludmila magdaléna marcela maria mariana markéta marta martina michaela mia milada milena monika naďa natálka nela nikola nina olga pavla pavlína petra radka renata romana rozálka sára simona sofia soňa stela stella šárka štěpánka tereza terezka vanda vendula veronika věra viktoria viktorka vlasta zdena zdeňka zuzana žaneta ' +
+    'adela alice').split(' ').filter(function (x) { return /a$/.test(x); });
+  function vokativ(n) {
+    var l = n.toLowerCase(), cut = function (k, add) { return n.slice(0, n.length - k) + add; };
+    if (VOK_F.indexOf(l) >= 0) return l.length > 3 && /ia$/.test(l) ? cut(1, 'e') : cut(1, 'o');
+    if (VOK_M.indexOf(l) < 0) return n;
+    if (l === 'pavel' || l === 'karel') return cut(2, 'le');
+    if (/a$/.test(l)) return cut(1, 'o');
+    if (/[eěiíoóyuůú]$/.test(l)) return n;
+    if (/něk$/.test(l)) return cut(3, 'ňku');
+    if (/děk$/.test(l)) return cut(3, 'ďku');
+    if (/ek$/.test(l)) return cut(2, 'ku');
+    if (/el$/.test(l)) return n + 'i';
+    if (/[^aáeéěiíoóuúůyý]r$/.test(l)) return cut(1, 'ře');
+    if (/[khg]$/.test(l)) return n + 'u';
+    if (/[žščřcjďťňsxz]$/.test(l)) return n + 'i';
+    return n + 'e';
+  }
+  // Animace jde vypnout v systému (prefers-reduced-motion) nebo tlačítkem v patičce mapy.
+  var ANIM = 'sifrovaci-akademie-animace';
+  function animOff() { try { return localStorage.getItem(ANIM) === 'off'; } catch (e) { return false; } }
+  function calm() { return animOff() || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   // Text může být řetězec, nebo funkce (když se liší podle role).
   function val(x) { return typeof x === 'function' ? x() : x; }
 
@@ -417,8 +443,15 @@
     html += '<a class="btn secondary transfer-btn" href="#prenos">📲 Pokračovat na jiném zařízení (QR kód)</a>';
     html += '<footer class="foot"><p>Hra vychází z událostí a doporučení známých k 6. 12. 2026. Co je nepotvrzené, je ve hře tak označené. Verze ' + VERSION + '.</p>' +
       (teacher ? '<p>👩‍🏫 Režim pro učitele: všechny kapitoly jsou odemčené.</p>' : '') +
-      '<button type="button" class="link reset">Smazat můj postup</button></footer>';
+      '<button type="button" class="link anim-toggle"></button> · <button type="button" class="link reset">Smazat můj postup</button><p class="credit">Autor: Mgr. Daniel Svitič feat. Claude</p></footer>';
     root.innerHTML = html;
+    var ab = root.querySelector('.anim-toggle');
+    var animLabel = function () { ab.textContent = animOff() ? 'Zapnout animace' : 'Vypnout animace'; ab.setAttribute('aria-pressed', animOff() ? 'true' : 'false'); };
+    animLabel();
+    ab.addEventListener('click', function () {
+      try { if (animOff()) localStorage.removeItem(ANIM); else localStorage.setItem(ANIM, 'off'); } catch (e) { /* soukromý režim */ }
+      document.body.classList.toggle('no-anim', animOff()); animLabel();
+    });
     var rb = root.querySelector('.reset'), armed = false;
     rb.addEventListener('click', function () {
       if (!armed) { armed = true; rb.textContent = '⚠️ Opravdu smazat všechny body? Klikni znovu.'; return; }
@@ -433,7 +466,7 @@
   function hud(extra) {
     var pct = Math.round(100 * chapters.filter(function (c) { return state.done[c.id]; }).length / Math.max(1, chapters.length));
     var a = role() === 'utocnik';
-    return '<div class="hud ' + (a ? 'hud-a' : 'hud-d') + '"><span class="hud-label">' + (a ? '🕶️ Průnik do školy' : '🛡️ Škola v bezpečí') + '</span>' +
+    return '<div class="hud ' + (a ? 'hud-a' : 'hud-d') + '"><span class="hud-label">' + (a ? '<span class="ico-dark">🕶️</span> Průnik do školy' : '🛡️ Škola v bezpečí') + '</span>' +
       '<span class="hud-bar"><span style="width:' + (extra ? Math.max(0, pct - extra) : pct) + '%" data-to="' + pct + '"></span></span><b class="hud-pct">' + pct + ' %</b></div>';
   }
   function animateHud() {
@@ -444,8 +477,7 @@
   function briefing(box, msg) {
     box.innerHTML = '<div class="brief-head">📡 Příchozí zpráva · <b>' + msg.from + '</b></div><p class="brief-text"></p>';
     var p = box.querySelector('.brief-text'), full = msg.text, i = 0;
-    var fast = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (fast || msg.seen) { p.innerHTML = full; return; }
+    if (calm() || msg.seen) { p.innerHTML = full; return; }
     // vypisujeme jen viditelný text, značky HTML vkládáme celé
     var tick = function () {
       if (!box.isConnected) return;
@@ -491,8 +523,8 @@
       '<header class="hero"><div class="hero-badge">TAJNÉ · PROSINEC 2026</div><h1>Vítej v Šifrovací akademii</h1>' +
       '<p class="lead">Umělá inteligence právě objevila slabiny v šifrách, které chrání internet. Školní síť je v ohrožení.</p></header>' +
       '<section class="card name-card"><h2>1. Jak se jmenuješ?</h2>' +
-      '<div class="answer-row narrow"><input class="pname" maxlength="40" placeholder="Jméno a příjmení" autocomplete="name" aria-label="Jméno a příjmení"></div>' +
-      '<p class="small">Jméno zůstane jen v tomhle prohlížeči. Hra tě bude oslovovat a jméno se objeví na diplomu.</p><div class="feedback" aria-live="polite"></div></section>' +
+      '<div class="answer-row narrow"><input class="pname" maxlength="40" placeholder="Křestní jméno" autocomplete="given-name" aria-label="Křestní jméno"></div>' +
+      '<p class="small">Stačí křestní jméno, hra tě jím bude oslovovat. Zůstane jen v tomhle prohlížeči. Příjmení doplníš až na diplomu.</p><div class="feedback" aria-live="polite"></div></section>' +
       '<h2 class="center">2. Na čí straně budeš?</h2>' +
       '<div class="roles">' +
       card('obrance', 'Obránce: zachraň školu', 'Útočník s přezdívkou Specter napadl školní server. Prolomíš jeho šifru, získáš data zpátky a připravíš školu na budoucnost.') +
@@ -504,7 +536,7 @@
     root.querySelectorAll('.role-card').forEach(function (b) {
       b.addEventListener('click', function () {
         var nm = pn.value.trim();
-        if (nm.length < 2) { setFb(root.querySelector('.name-card .feedback'), false, 'Nejdřív napiš své jméno a příjmení.'); pn.focus(); return; }
+        if (nm.length < 2) { setFb(root.querySelector('.name-card .feedback'), false, 'Nejdřív napiš své křestní jméno.'); pn.focus(); return; }
         state.name = nm; state.role = b.getAttribute('data-role'); save();
         if (location.hash === '' || location.hash === '#') route(); else location.hash = '#';
       });
@@ -772,21 +804,22 @@
     if (!allDone() && !teacher) { location.hash = '#'; return; }
     var d = new Date();
     root.innerHTML = topbar(true) +
-      '<section class="card center no-print"><h1>🎓 Diplom</h1><p>Zkontroluj, jestli je jméno na diplomu správně.</p>' +
+      '<section class="card center no-print"><h1>🎓 Diplom</h1><p>Doplň příjmení a zkontroluj, jestli je jméno na diplomu správně. Příjmení se nikam neukládá.</p>' +
       '<div class="answer-row narrow"><input class="dname" maxlength="40" placeholder="Jméno a příjmení" autocomplete="name"></div></section>' +
       '<div class="diploma"><div class="d-inner"><div class="d-seal">🔐</div><div class="d-small">Šifrovací akademie</div><h1>Diplom</h1>' +
       '<p>Tímto potvrzujeme, že</p><div class="d-name">—</div>' +
-      '<p>úspěšně absolvoval/a výcvik Šifrovací akademie ' + ROLES[role()].diploma + ': Caesarova šifra, veřejný a soukromý klíč, RSA, kvantová hrozba a AI, postkvantová kryptografie a zabezpečení školy.</p>' +
+      '<p>má úspěšně za sebou výcvik Šifrovací akademie ' + ROLES[role()].diploma + ': Caesarova šifra, veřejný a soukromý klíč, RSA, kvantová hrozba a AI, postkvantová kryptografie a zabezpečení školy.</p>' +
       '<p class="d-score">Získané body: ⭐ ' + total() + ' z ' + maxTotal() + '</p>' +
       '<p class="d-date">' + d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear() + '</p></div></div>' +
-      '<div class="btn-row no-print"><button type="button" class="btn primary print">🖨️ Vytisknout / uložit PDF</button><a class="btn secondary" href="#">Mapa akademie</a></div>';
+      '<div class="btn-row no-print"><button type="button" class="btn primary print">🖨️ Vytisknout / uložit PDF</button><a class="btn secondary" href="#">Mapa akademie</a></div>' +
+      '<p class="small center no-print">Když se tisk neotevře, otevři hru přímo v prohlížeči. Na sdíleném počítači potom na mapě dole klikni na „Smazat můj postup“.</p>';
     var inp = root.querySelector('.dname'), nm = root.querySelector('.d-name');
     inp.value = state.name;
-    function upd() { var v = inp.value.trim(); nm.textContent = v || '—'; if (v) { state.name = v; save(); } }
+    inp.setAttribute('aria-label', 'Jméno a příjmení na diplomu');
+    function upd() { nm.textContent = inp.value.trim() || '—'; }
     inp.addEventListener('input', upd); upd();
     root.querySelector('.print').addEventListener('click', function () {
       try { window.print(); } catch (e) { /* tisk zakázán */ }
-      toast('Když se tisk neotevře, otevři hru přímo v prohlížeči.');
     });
     window.scrollTo(0, 0);
   }
@@ -794,6 +827,7 @@
   function route() {
     clearTimers();
     document.body.classList.toggle('role-utocnik', state.role === 'utocnik');
+    document.body.classList.toggle('no-anim', animOff());
     rainColor = getComputedStyle(document.body).getPropertyValue('--rain').trim() || '#3dff8f';
     if (location.hash.indexOf('#postup-') === 0) {
       var code = location.hash.slice(8);
@@ -844,7 +878,7 @@
     }
     function frame(t) {
       requestAnimationFrame(frame);
-      if (document.hidden || t - last < 60) return;  // asi 16 snímků za sekundu stačí
+      if (document.hidden || t - last < 60 || animOff()) return;  // asi 16 snímků za sekundu stačí
       last = t;
       cx.fillStyle = 'rgba(2, 8, 5, .18)'; cx.fillRect(0, 0, w, h);
       cx.font = size + 'px ui-monospace, Menlo, Consolas, monospace';
@@ -871,7 +905,7 @@
     },
     u: {
       ABC: ABC, esc: esc, norm: norm, lettersOnly: lettersOnly, caesar: caesar, modpow: modpow,
-      isPrime: isPrime, shuffle: shuffle, rng: rng, seed: seed, role: role, name: name, teacher: teacher, int: int, el: el, add: add, setFb: setFb,
+      isPrime: isPrime, shuffle: shuffle, calm: calm, vokativ: vokativ, rng: rng, seed: seed, role: role, name: name, teacher: teacher, int: int, el: el, add: add, setFb: setFb,
       answer: answer, pair: pair, memo: memo, alphabet: alphabet, modCalc: modCalc, quiz: quiz, order: order, sort: sort, slides: slides, toast: toast
     }
   };

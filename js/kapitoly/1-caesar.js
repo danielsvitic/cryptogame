@@ -23,12 +23,12 @@
     id: 'caesar',
     icon: '🏛️',
     briefing: {
-      obrance: function (n) { return { from: 'Ředitelka školy', text: n + ', potřebujeme tvoji pomoc! V noci se někdo dostal do školní sítě a nechává tam zašifrované vzkazy. Podepisuje se jako <b>Specter</b>. Abys ho mohl(a) zastavit, musíš umět číst šifry. Začni tou nejstarší.' }; },
+      obrance: function (n) { return { from: 'Ředitelka školy', text: n + ', potřebujeme tvoji pomoc! V noci se někdo dostal do školní sítě a nechává tam zašifrované vzkazy. Podepisuje se jako <b>Specter</b> a vysmívá se nám: píše schválně tou nejstarší šifrou, jakou zná. Abys ho mohl(a) zastavit, musíš umět číst šifry. Začni právě u ní.' }; },
       utocnik: function (n) { return { from: 'Tvůj terminál', text: '&gt; cíl: síť základní školy<br>&gt; zabezpečení: neznámé<br>' + n + ', učitelé si posílají vzkazy zašifrované starou Caesarovou šifrou. Nauč se ji a jejich zprávy ti prozradí, kudy dovnitř.' }; }
     },
     debrief: { obrance: 'Vzkaz rozluštěn', utocnik: 'Vzkazy prolomeny' },
     title: 'Caesarova šifra',
-    summary: 'Šifra starší než 2000 let. Nauč se ji používat a pak ji prolom.',
+    summary: 'Šifra starší než 2 000 let. Nauč se ji používat a pak ji prolom.',
     outro: 'Caesarova šifra má jen 25 možných klíčů. Prolomí ji každý, kdo má trochu trpělivosti, a počítač to zvládne za zlomek sekundy. Dnešní šifry proto potřebují obrovské množství možných klíčů.',
     steps: [
       {
@@ -108,7 +108,7 @@
         render: function (b, api) {
           var p = P(), CIPHER = p.secretC, SECRET = p.secret, SECRET_KEY = p.k3;
           b.innerHTML =
-            (u.role() === 'utocnik' ? '<div class="story">🕶️ Zachytil(a) jsi vzkaz, který si poslali dva zaměstnanci školy. Klíč ale <b>neznáš</b>:</div>'
+            (u.role() === 'utocnik' ? '<div class="story"><span class="ico-dark">🕶️</span> Zachytil(a) jsi vzkaz, který si poslali dva zaměstnanci školy. Klíč ale <b>neznáš</b>:</div>'
               : '<div class="story">🚨 Ve školní síti se objevil vzkaz od Spectera. Klíč ale <b>neznáme</b>:</div>') +
             '<div class="mono big-code">' + CIPHER + '</div>' +
             '<p>Vyzkoušej různé klíče. Až uvidíš čitelnou zprávu, zadej klíč.</p>' +

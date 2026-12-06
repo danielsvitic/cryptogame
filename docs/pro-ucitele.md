@@ -12,7 +12,8 @@ Výuková hra do informatiky pro 8. a 9. třídu ZŠ. Běží v prohlížeči na
 
 ## Jméno a příběh
 
-- Na úvodní obrazovce žák napíše jméno a příjmení a vybere stranu. Hra ho pak oslovuje křestním jménem a jméno předvyplní na diplom. Jméno zůstává jen v prohlížeči žáka a do kódu postupu se nepřenáší, takže na jiném zařízení se hra na jméno zeptá znovu.
+- Na úvodní obrazovce žák napíše křestní jméno a vybere stranu. Hra ho pak oslovuje (běžná česká jména skloňuje do 5. pádu, ostatní nechává beze změny) a jméno předvyplní na diplom. Příjmení žák doplní až na diplomu a nikam se neukládá. Křestní jméno zůstává jen v prohlížeči žáka a do kódu postupu se nepřenáší, takže na jiném zařízení se hra na jméno zeptá znovu.
+- Animace (padající kód v pozadí, vypisování zpráv) jdou vypnout odkazem „Vypnout animace“ dole na mapě. Vypnou se i samy, když je v systému zapnuté omezení pohybu.
 - Každá kapitola začíná **příchozí zprávou**, která se vypisuje jako v terminálu. Obránci dostávají zprávy od ředitelky a výsměšné vzkazy od Spectera. Útočníci dostávají zachycené e-maily a varování, že je správce sítě začíná hledat. Kliknutím se zpráva vypíše celá hned.
 - Nahoře je **ukazatel souboje** („Škola v bezpečí“, nebo „Průnik do školy“). Za každou splněnou kapitolu přibude 1/6.
 - Tři úkoly na prolomení mají **odpočet**: Caesar (2 min), útok na školní server (10 min) a rovnice se šumem (3 min). Když čas vyprší, příběh přitvrdí, ale body se neztrácejí a úkol jde dokončit. Kdo to stihne, uvidí svůj čas.
@@ -71,7 +72,7 @@ Kapitoly 2, 4 a 6 mají pro všechny stejný obsah, liší se jen pořadí odpov
 - Specterova zpráva (u útočníků zpráva správce sítě): n = 91 = `7 × 13`, φ = `72`, d = `29` (rychlá cesta: 5 · d musí být o 1 větší než násobek 72, tedy 73, 145, 217…; 145 : 5 = 29), zpráva `76 · 51 · 63 · 44` → 20, 25, 7, 18 → **`TYGR`**
 
 **Kapitola 4**
-- Pravda: výzva NSA k urychlení; firmy tají podrobnosti kvůli útočníkům
+- Pravda: výzva NSA k urychlení; firmy nezveřejnily, jak slabiny našly, ani další podrobnosti
 - Nepravda / nepotvrzeno: „AI prolomila RSA“; slabiny se týkají ML-KEM; zveřejněný seznam šifer; „AI prolomila Kyber“ (2023)
 - Ohrožené: RSA, eliptické křivky, Caesar. Odolné: AES-256, ML-KEM, SHA-256
 
@@ -95,4 +96,8 @@ Obsah kapitol 4–6 vychází ze shrnutí v [`CONTEXT.md`](../CONTEXT.md) (stav 
 
 - Proč firmy nezveřejnily, jak slabiny našly? Je to správně? (Shafi Goldwasserová namítá, že brzdění výzkumu nezabrání protivníkům v podobných objevech.)
 - Která data o tobě musí zůstat tajná ještě za 20 let?
-- Kde ve škole nebo doma vidíš zámeček 🔒? Zkuste v prohlížeči (F12 → Security) najít `X25519MLKEM768`.
+- Kde ve škole nebo doma vidíš zámeček 🔒? Zkuste v prohlížeči (F12 → Security, v novějším Chromu Privacy and security) najít `X25519MLKEM768`. Název záložky se mezi verzemi mění, vyzkoušejte si to před hodinou na školním počítači.
+
+## Poznámka k § 230
+
+Hra říká, že přihlásit se do cizího účtu bez svolení je trestný čin (§ 230 trestního zákoníku). Žáci mladší 15 let trestně odpovědní nejsou, čin je ale protiprávní i u nich (řeší ho škola, rodiče, případně OSPOD a soud pro mládež). Pokud se na to žáci zeptají, stojí za to říct obojí.

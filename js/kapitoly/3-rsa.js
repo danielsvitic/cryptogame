@@ -5,7 +5,8 @@
   var MUL = [[13, 17], [11, 19], [7, 23], [13, 19], [11, 17], [7, 19]];
   var FAC = [[17, 19], [13, 23], [11, 29], [17, 23], [19, 23], [13, 29]];
   var KEYS = [[5, 13], [7, 11], [7, 13], [3, 17], [5, 17], [3, 19], [7, 17]];
-  var WORDS = ['TYGR', 'KLIC', 'HESLO', 'VLAK', 'MOST', 'ROBOT', 'ZAMEK', 'KOTVA', 'SOVA', 'BOBR', 'ORLI', 'DRAK'];
+  // bez písmene A: A = 1 a jednička se v RSA zašifruje zase na jedničku
+  var WORDS = ['TYGR', 'KLIC', 'HESLO', 'MOST', 'ROBOT', 'BOBR', 'STROM', 'OKNO', 'PERO', 'KOLO', 'MRKEV', 'SLUNCE'];
   function inv(e, m) { for (var d = 2; d < m; d++) if ((e * d) % m === 1) return d; return 0; }
   var cache = {};
   function P() {
@@ -71,7 +72,7 @@
       '<p class="small">Ransomware je vyděračský program: zašifruje data oběti a za jejich vrácení chce peníze.</p>';
   }
   function storyUtok() {
-    return '<div class="story">🕶️ Tvůj cíl je <b>školní server</b> se známkami a osobními údaji žáků. Ve školní síti se ti podařilo zachytit zprávu, kterou si <b>správce sítě</b> poslal na svůj druhý počítač: <b>heslo k serveru</b>. ' +
+    return '<div class="story"><span class="ico-dark">🕶️</span> Tvůj cíl je <b>školní server</b> se známkami a osobními údaji žáků. Ve školní síti se ti podařilo zachytit zprávu, kterou si <b>správce sítě</b> poslal na svůj druhý počítač: <b>heslo k serveru</b>. ' +
       'Zašifroval ji svým veřejným klíčem RSA, takže ji měl umět přečíst jen on. Správce ale udělal chybu: zvolil <b>příliš malý klíč</b>. Prolom ho a jsi uvnitř.</div>' +
       '<p class="small">⚖️ Tohle je jen hra. Ve skutečnosti je vniknutí do cizího počítače nebo sítě bez svolení trestný čin.</p>';
   }
@@ -321,7 +322,7 @@
                         : '🔓 Heslo je <b>' + WORD + '</b>. Policie se dostala na Specterův server a škola dostane svá data zpátky bez výkupného. Šifra je prolomená.',
                       onOk: api.complete
                     });
-                    if (!restored) s4.scrollIntoView({ behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+                    if (!restored) s4.scrollIntoView({ behavior: u.calm() ? 'auto' : 'smooth', block: 'start' });
                   }
                 });
               }

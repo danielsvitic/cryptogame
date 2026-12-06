@@ -3,19 +3,21 @@
 
   var TRUE = 'Pravda', FALSE = 'Nepravda / nepotvrzeno';
   function tf(q, isTrue, why) {
-    return { q: q, keepOrder: true, options: [{ t: '✔️ ' + TRUE, ok: isTrue, why: why }, { t: '✖️ ' + FALSE, ok: !isTrue, why: why }] };
+    // u špatné volby nezačínáme slovem „Pravda“ / „Nepravda“, vedle křížku by to mátlo
+    var other = 'Je to naopak. ' + why.replace(/^(Pravda|Nepravda|Fáma)\.\s*/, '');
+    return { q: q, keepOrder: true, options: [{ t: '✔️ ' + TRUE, ok: isTrue, why: isTrue ? why : other }, { t: '✖️ ' + FALSE, ok: !isTrue, why: isTrue ? other : why }] };
   }
 
   var EVENTS = [
     ['1994', 'Shorův algoritmus', 'Matematik <b>Peter Shor</b> ukázal, že by dostatečně velký kvantový počítač rychle rozložil velká čísla. Tím by prolomil RSA i eliptické křivky.'],
     ['2023', 'Titulek „AI prolomila Kyber“', 'Titulky psaly, že <b>„AI prolomila Kyber“</b>. Ve skutečnosti šlo o útok na konkrétní zařízení a měření jeho chování, ne o prolomení samotné šifry.'],
     ['srpen 2024', 'První postkvantové standardy', 'Americký úřad <b>NIST</b> schválil první <b>postkvantové standardy</b>: ML-KEM (dřív Kyber) na výměnu klíčů a ML-DSA a SLH-DSA na podpisy.'],
-    ['červenec 2026', 'AI najde útok na experimentální šifru', 'AI <b>Claude</b> od firmy Anthropic našla nový útok na experimentální šifru HAWK a na zjednodušenou verzi AES. Plné AES ani běžně používané systémy zasažené nejsou.'],
+    ['červenec 2026', 'AI najde útok na experimentální podpis', 'AI <b>Claude</b> od firmy Anthropic našla nový útok na experimentální postkvantový podpis HAWK a na zjednodušenou verzi AES. Plné AES ani běžně používané systémy zasažené nejsou.'],
     ['30. 11. 2026', 'AI napíše 500 stran matematiky o mřížkách', 'Anthropic zveřejnil <b>4 matematické práce</b> (přes 500 stran), které objevila AI: nový kvantový útok na matematiku mřížek, na které stojí ML-KEM. Funguje ale jen pro nesmyslně obrovské parametry. 21 kryptografů a britský úřad NCSC potvrdili, že skutečné ML-KEM neohrožuje.'],
     ['2. 12. 2026', 'NSA: okamžitě urychlit přechod', 'Americká <b>NSA</b> oznámila, že AI firmy objevily slabiny v části dnes používané kryptografie, a vyzvala k <b>okamžitému urychlení</b> přechodu na postkvantovou kryptografii. NSA spolu s agenturou CISA a Bílým domem ale dodala, že nejde o <b>bezprostřední a plošnou hrozbu</b>.'],
     ['2.–3. 12. 2026', 'Osm velkých firem se přidává', '<b>Osm technologických firem</b> (Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, Oracle) přechod veřejně podpořilo.'],
     ['3. 12. 2026', 'Německo a další země reagují', 'Německý úřad <b>BSI</b> vyzval k rychlému přechodu: ohrožení v dohledné době podle něj nelze spolehlivě vyloučit. Ozvaly se i úřady v Austrálii a EU. Cena bitcoinu spadla na dvouleté minimum (svou roli hrály i jiné důvody).'],
-    ['kolem 5. 12. 2026', 'Společné prohlášení OpenAI a Anthropicu', '<b>OpenAI a Anthropic</b> společně oznámily, že jejich AI modely nezávisle na sobě našly slabiny <b>přímo v matematice</b> části kryptografie, která chrání internet. Nové postkvantové standardy se jich netýkají. Podrobnosti tají, aby je nezneužili útočníci.']
+    ['kolem 5. 12. 2026', 'Společné prohlášení OpenAI a Anthropicu', '<b>OpenAI a Anthropic</b> společně oznámily, že jejich AI modely nezávisle na sobě našly slabiny <b>přímo v matematice</b> části kryptografie, která chrání internet. Nové postkvantové standardy se jich netýkají. Jak slabiny našly ani další podrobnosti firmy nezveřejnily.']
   ];
 
   Akademie.register({
@@ -68,12 +70,12 @@
         render: function (b, api) {
           b.innerHTML = '<p>Kolem šifer a AI se teď šíří spousta zpráv. Rozhodni, co je pravda podle oficiálních zdrojů a co ne. Pomoct ti může časová osa z předchozího kroku.</p>';
           u.quiz(b, [
-            tf('„AI prolomila RSA a všechny bankovní účty jsou v ohrožení.“', false, 'Fáma. Na internetu kolovala, ale nikdo ji nepotvrdil. Úřady říkají, že nejde o bezprostřední plošnou hrozbu.'),
+            tf('„AI prolomila RSA a všechny bankovní účty jsou v ohrožení.“', false, 'Fáma. Tahle zpráva kolovala na internetu, ale nikdo ji nepotvrdil. Úřady říkají, že nejde o bezprostřední plošnou hrozbu.'),
             tf('„NSA vyzvala k okamžitému urychlení přechodu na postkvantovou kryptografii.“', true, 'Pravda. NSA to oznámila 2. 12. 2026.'),
             tf('„Podle OpenAI a Anthropicu mají stejné slabiny i nové postkvantové standardy, například ML-KEM.“', false, 'Nepravda. Podle společného prohlášení se slabiny nových standardů NIST netýkají.'),
             tf('„Úřady zveřejnily přesný seznam zasažených šifer.“', false, 'Nepravda. Které šifry jsou zasažené, se veřejně neví.'),
             tf('„V roce 2023 AI prolomila šifru Kyber.“', false, 'Nepravda. Šlo o útok na konkrétní zařízení, ne na samotnou šifru. Titulky to přehnaly.'),
-            tf('„Firmy tají podrobnosti, aby je nezneužili útočníci dřív, než se šifry vymění.“', true, 'Pravda. Firmy omezily přístup ke zjištěním a zprávu konzultovaly s vládou USA.')
+            tf('„Firmy nezveřejnily, jak slabiny našly, ani další podrobnosti.“', true, 'Pravda. Metody firmy nezveřejnily, omezily přístup ke zjištěním a o tom, co a kdy zveřejnit, se radily s vládou USA.')
           ], api.complete);
         }
       },

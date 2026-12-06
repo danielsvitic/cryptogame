@@ -1,6 +1,6 @@
 # Kontrola hry „Šifrovací akademie“
 
-Stav: 6. 12. 2026, větev `kontrola-fable`. Kontrolovaná verze 4, po opravách verze **5**.
+Stav: 6. 12. 2026, větev `kontrola-fable`. Kontrolovaná verze 4, po opravách verze **6** (verze 5 = opravy z části 2, verze 6 = body z části 3).
 
 Závažnost: **V** = vysoká (žák se zasekne nebo hra dělá něco jiného, než slibuje), **S** = střední, **N** = nízká.
 
@@ -81,28 +81,32 @@ Ostatní údaje sedí: příklad RSA (n = 55, e = 3, d = 27), 617 číslic u RSA
 | **N** | textová tlačítka (nápověda, smazat postup, zpět na mapu) | Výška pod 44 px. | Min. výška 44 px. |
 | **N** | kap. 3, posun na část 4 | Plynulé rolování nerespektovalo omezení animací. | Respektuje. |
 
-Číslo verze zvýšeno na 5 (`index.html`, `VERSION`). Po opravách jsem znovu pustil všech 6 průchodů a doplňkové testy.
+Číslo verze zvýšeno na 5, po druhém kole oprav na 6 (`index.html`, `VERSION`). Po opravách jsem znovu pustil všech 6 průchodů a doplňkové testy.
 
-## 3. Co jsem neopravil: k rozhodnutí autora
+## 3. Body původně ponechané k rozhodnutí autora (opraveno ve verzi 6)
 
-| Záv. | Místo | Nález | Doporučení |
+Na pokyn autora jsem dodatečně opravil i všech 16 bodů, které jsem původně nechal k rozhodnutí. Po opravách jsem znovu pustil generátory (5 000 semínek), všech 6 průchodů a doplňkové testy: 0 problémů.
+
+| Záv. | Místo | Nález | Co jsem udělal |
 |---|---|---|---|
-| **S** | oslovení v celé hře (`u.name()`) | Jméno se vkládá v 1. pádě: „Hezky, Žofie.“ vyjde, ale „Jan, potřebujeme tvoji pomoc!“ nebo „Jsi uvnitř, Petr!“ zní nepřirozeně. | Buď přidat jednoduché skloňování do 5. pádu (pravidla pro běžná česká jména, jinak nechat 1. pád), nebo věty přepsat tak, aby jméno stálo zvlášť („Jan: potřebujeme…“). |
-| **S** | úvodní obrazovka | Hra vyžaduje „jméno a příjmení“. Zůstává sice jen v prohlížeči, ale na sdílených školních počítačích tam zůstane do smazání postupu. | Stačilo by křestní jméno, příjmení doplnit až na diplomu. Nebo na konci nabídnout smazání. |
-| **S** | ikona 🕶️ (strana útočníka, ukazatel souboje) | Tmavé brýle na tmavém pozadí skoro nejsou vidět. | Jiný znak (např. 💀, 🥷, ⚡) nebo světlý podklad pod ikonou. |
-| **S** | kap. 5, mřížka na 320 px | Políčka mají asi 20 px, na iPhonu 13 asi 27 px (doporučené minimum je 24 px, pohodlné 44 px). | Na běžných telefonech stačí. Pro velmi malé displeje by pomohla mřížka přes celou šířku. |
-| **N** | příběh kap. 1 (obránce) | Hacker, který nasazuje ransomware, píše vzkazy Caesarovou šifrou. Žák si může říct, proč. | Jedna věta navíc: Specter se vysmívá a schválně nechává „dětskou“ šifru. |
-| **N** | kap. 3, hesla (`3-rsa.js:8`) | Slova s písmenem A (VLAK, ZAMEK, KOTVA, SOVA, DRAK) se nikdy nevyberou, protože A = 1 se v RSA zašifruje na 1. Hesel je tak jen 7. | Seznam pročistit, nebo doplnit slova bez A. „ORLI“ je navíc jako heslo divné. |
-| **N** | kap. 4, osa, červenec 2026 | HAWK je podpisové schéma, hra mu říká „šifra“ (stejně jako ML-DSA). | Pro žáky přijatelné zjednodušení. Případně „experimentální postkvantový podpis“. |
-| **N** | kap. 4, kvíz, otázka 6 | Důvod utajení („aby je nezneužili útočníci“) je rozumný výklad, ale v podkladech výslovně není. Je tam jen, že firmy omezily přístup a metody nezveřejňují. | Nechat, nebo zmírnit na „Firmy podrobnosti nezveřejnily.“ |
-| **N** | kap. 4, kvíz pravda/fáma | Po špatné volbě se ukáže „❌ Pravda. NSA to oznámila…“. Křížek vedle slova „Pravda“ může zmást. | U špatné volby začít „Je to naopak:“. |
-| **N** | kap. 5, krok 4 | „F12 → Security“: novější Chrome může záložku jmenovat jinak. Nemohl jsem ověřit. | Před hodinou vyzkoušet na školním počítači. |
-| **N** | diplom, kap. 6 | „absolvoval/a“, „ty sám/sama“; jinde „(a)“. | Sjednotit, nebo přepsat neutrálně („má za sebou výcvik“, „přímo ty“). |
-| **N** | kap. 6, test | § 230: žáci do 15 let nejsou trestně odpovědní, čin je ale protiprávní i tak. | Pro učitele poznámka do `docs/pro-ucitele.md`, do hry bych to nedával. |
-| **N** | nadpis na úvodu, pozadí | Blikající podtržítko a „padající kód“ běží trvale. Při omezení animací v systému se vypnou, tlačítko ve hře ale chybí (WCAG 2.2.2). | Malý přepínač „vypnout animace“ v patičce. |
-| **N** | zamčené kapitoly | Text má kvůli 50% průhlednosti kontrast asi 2,5 : 1. U neaktivních prvků to norma dovoluje. | Případně průhlednost 0,65. |
-| **N** | tisk diplomu | Po kliknutí na tisk se vždy ukáže hláška „Když se tisk neotevře…“, i když se otevřel. | Hlášku vypustit, nebo ji dát jako stálou poznámku pod tlačítko. |
-| **N** | kap. 1, „2000 let“ | Čtyřmístné číslo bez mezery je správně, jen jinde je „2 400“. | Ponechat. |
+| **S** | oslovení (`u.name()`, `js/app.js`) | Jméno se vkládalo v 1. pádě („Jsi uvnitř, Petr!“). | `u.name()` vrací 5. pád u běžných českých jmen ze seznamu (Jan → Jane, Petr → Petře, Marek → Marku, Jana → Jano). Jména mimo seznam (cizí, méně obvyklá) zůstávají beze změny, aby je hra nekomolila. |
+| **S** | úvodní obrazovka, diplom | Hra vyžadovala jméno a příjmení. | Ptá se jen na křestní jméno. Příjmení se doplní až na diplomu a nikam se neukládá. Pod diplomem je připomenutí smazat postup na sdíleném počítači. |
+| **S** | ikona 🕶️ | Na tmavém pozadí skoro nebyla vidět. | Světlý obrys (`.ico-dark`) všude, kde se ikona používá. Znak jsem neměnil (novější emoji by na starších Windows chyběly). |
+| **S** | kap. 5, mřížka na úzkém displeji | Políčka asi 20 px. | Do šířky 400 px jde mřížka přes celou kartu: 25 px na 320 px, asi 32 px na iPhonu 13. |
+| **N** | kap. 1, zpráva ředitelky | Proč hacker píše Caesarovou šifrou. | Doplněno: Specter se vysmívá a píše schválně nejstarší šifrou. |
+| **N** | kap. 3, hesla | 5 slov s písmenem A se nikdy nevybralo, „ORLI“ bylo divné. | Nový seznam 12 slov bez A (TYGR, KLIC, HESLO, MOST, ROBOT, BOBR, STROM, OKNO, PERO, KOLO, MRKEV, SLUNCE). Všechna se opravdu používají. **Pozor:** žákům s rozehranou verzí 5 se může změnit heslo v kapitole 3; body jim zůstanou. |
+| **N** | kap. 4, osa, červenec 2026 | HAWK označený jako „šifra“. | „experimentální postkvantový podpis HAWK“. |
+| **N** | kap. 4, kvíz, otázka 6 a osa (5. 12.) | Důvod utajení v podkladech výslovně není. | Otázka zní „Firmy nezveřejnily, jak slabiny našly, ani další podrobnosti.“ Upraveno i v `docs/pro-ucitele.md`. |
+| **N** | kap. 4, kvíz pravda/fáma | „❌ Pravda. …“ po špatné volbě mátlo. | Po špatné volbě začíná vysvětlení „Je to naopak.“ |
+| **N** | kap. 5, krok 4 | „F12 → Security“ se může jmenovat jinak. | Text zmiňuje i název „Privacy and security“ a šipku ». V podkladech pro učitele je poznámka vyzkoušet to předem. Na skutečném Chromu jsem to ověřit nemohl. |
+| **N** | diplom, kap. 6 | „absolvoval/a“, „ty sám/sama“. | „má úspěšně za sebou výcvik“, „přímo ty“. |
+| **N** | § 230 | Žáci do 15 let nejsou trestně odpovědní. | Poznámka v `docs/pro-ucitele.md`, hra beze změny. |
+| **N** | animace | Chyběl vypínač ve hře. | Odkaz „Vypnout animace“ v patičce mapy (pamatuje si volbu v prohlížeči). Vypne padající kód, blikání i vypisování zpráv. |
+| **N** | zamčené kapitoly | Kontrast asi 2,5 : 1. | Průhlednost 0,65 (kontrast asi 3,6 : 1). |
+| **N** | tisk diplomu | Hláška po každém tisku. | Hláška zrušena, je z ní stálá poznámka pod tlačítky. |
+| **N** | kap. 1, „2000 let“ | Nejednotné s „2 400“. | „2 000 let“. |
+
+Navíc na přání autora: v patičce mapy je drobná zmínka o autorství („Autor: Mgr. Daniel Svitič feat. Claude“).
 
 ## 4. Co ověřit nešlo
 

@@ -5,7 +5,7 @@
     id: 'zamek',
     icon: '🔑',
     briefing: {
-      obrance: function (n) { return { from: 'Specter', text: 'Hezky, ' + n + '. Caesara rozluští každé dítě. Moje zprávy jsou zamčené zámkem, ke kterému nemáš klíč. A nikdy mít nebudeš. 🕶️' }; },
+      obrance: function (n) { return { from: 'Specter', text: 'Hezky, ' + n + '. Caesara rozluští každé dítě. Moje zprávy jsou zamčené zámkem, ke kterému nemáš klíč. A nikdy mít nebudeš. <span class="ico-dark">🕶️</span>' }; },
       utocnik: function (n) { return { from: 'Zachycený e-mail správce sítě', text: '„Od pondělí šifrujeme veřejným klíčem. Caesar je minulost.“<br>' + n + ', tohle bude těžší. Musíš pochopit, jak funguje veřejný a soukromý klíč.' }; }
     },
     debrief: { obrance: 'Specterův zámek prokouknut', utocnik: 'Zámek pochopen' },

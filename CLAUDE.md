@@ -16,7 +16,8 @@ Podklady z předchozího rozhovoru na claude.ai (stav k 6. 12. 2026) jsou v `CON
 - Přenos postupu (`#prenos`, odkaz `#postup-KÓD`): JSON s body, kapitolami a odpověďmi (bez jména), komprimovaný (deflate-raw) a v base64url. Při načtení se ověřuje (`sanitize`). QR kódy kreslí vlastní `js/qr.js`; po změně ho ověřte čtečkou (např. zxing-cpp).
 - Každý hráč má vlastní zadání: `state.seed` (přenáší se v kódu postupu), `u.rng('název')` dává pro hráče stálou náhodu. Kapitoly 1, 3 a 5 mají funkci `P()`, která z ní vyrobí zadání. Kroky mají `hints` jako funkci a `solution()`, které se ukáže v režimu `?ucitel`.
 - Dvě strany (`state.role`: `obrance` / `utocnik`, výběr na `#role`, přenáší se v kódu postupu jako `o`). Úkoly a body jsou stejné, liší se jen texty: `title`, `summary`, `outro` a název kroku mohou být funkce, v kapitole se ptejte `u.role()`. Pořadí komponent (`u.memo()`) musí být pro obě strany stejné.
-- Jméno žáka: `state.name` (ptá se na něj úvodní obrazovka `#role`, nepřenáší se v kódu postupu), oslovení přes `u.name()` (křestní jméno, už ošetřené pro HTML).
+- Jméno žáka: `state.name` (křestní jméno, ptá se na něj úvodní obrazovka `#role`, nepřenáší se v kódu postupu; příjmení se doplňuje až na diplomu a neukládá se), oslovení přes `u.name()` (křestní jméno v 5. pádě, už ošetřené pro HTML).
+- Animace: místo přímého dotazu na `prefers-reduced-motion` používejte `u.calm()` (zahrnuje i vypnutí odkazem v patičce mapy).
 - Příběh kapitoly: `briefing: {obrance: fn(jmeno), utocnik: fn(jmeno)}` vrací `{from, text}` (zpráva nad prvním krokem), `debrief: {obrance, utocnik}` je nadpis po splnění. Krok může mít `timer: {obrance: {sec, label, expired, won}, utocnik: {...}}` – odpočet bez ztráty bodů.
 - Každá kapitola: nejdřív se učí (learn), pak prolamuje (task/break/quiz).
 - Po změně souborů zvyšte číslo verze: `?v=` u všech odkazů v `index.html` a `VERSION` v `js/app.js` (jinak prohlížeče mohou načítat staré soubory z mezipaměti).

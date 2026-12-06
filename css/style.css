@@ -388,3 +388,17 @@ button.link, .topbar .link { min-height: 44px; display: inline-flex; align-items
 }
 .toast { border-radius: 16px; max-width: calc(100vw - 32px); width: max-content; text-align: center; }
 ::placeholder { color: var(--muted); opacity: .85; }
+
+/* tmavé ikony (brýle útočníka) dostanou světlý obrys, aby byly na tmavém pozadí vidět */
+.ico-dark { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 5px rgba(255, 255, 255, .75)); }
+.ch-card.locked { opacity: .65; }
+/* animace vypnuté tlačítkem v patičce */
+body.no-anim #rain { display: none; }
+body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none !important; transition: none !important; }
+/* mřížka rovnic na úzkém displeji: přes celou šířku karty, aby políčka měla aspoň 24 px */
+@media (max-width: 400px) {
+  .grid-wrap { display: block; margin: 0 -8px; }
+  .grid-y { padding: 0 0 2px 4px; }
+  .grid { grid-template-columns: 16px repeat(10, 1fr); gap: 2px; }
+}
+.credit { margin-top: 14px; font-size: .72rem; opacity: .6; letter-spacing: .03em; }

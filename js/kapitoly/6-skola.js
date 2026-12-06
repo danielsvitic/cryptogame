@@ -36,7 +36,7 @@
         title: 'Kde všude škola šifruje',
         render: function (b, api) {
           var h = (utok()
-            ? '<div class="story">🕶️ Heslo ke školnímu serveru máš. Teď chceš zjistit, kde všude škola spoléhá na šifry, které by šly prolomit. Každé takové místo je <b>možný cíl</b>.</div>'
+            ? '<div class="story"><span class="ico-dark">🕶️</span> Heslo ke školnímu serveru máš. Teď chceš zjistit, kde všude škola spoléhá na šifry, které by šly prolomit. Každé takové místo je <b>možný cíl</b>.</div>'
             : '<div class="story">📨 Data ze Specterova útoku se podařilo zachránit. Vedení školy ale teď čte zprávy o NSA a BSI a ptá se: <b>„Jsme připravení na to, co přijde? Týká se to i nás?“</b> Tvým úkolem je to zjistit.</div>') +
             '<p>Ťukni na každou část školní IT a podívej se, jakou kryptografii používá a co by hrozilo, kdyby ji někdo prolomil. Prozkoumáno: <b class="cnt">0</b> z ' + SYSTEMS.length + '</p><div class="sys-grid">';
           SYSTEMS.forEach(function (s, i) {
@@ -122,7 +122,7 @@
               ]
             },
             {
-              q: 'Co můžeš udělat <b>ty sám/sama</b>, aby ses dostal(a) k novým šifrám co nejdřív?',
+              q: 'Co můžeš udělat <b>přímo ty</b>, aby ses k novým šifrám dostal(a) co nejdřív?',
               options: [
                 { t: 'Instalovat aktualizace telefonu, počítače a prohlížeče.', ok: true, why: 'Přesně tak. Nové šifry přicházejí hlavně s aktualizacemi.' },
                 { t: 'Vymyslet si vlastní šifru.', why: 'Vlastní šifry bývají slabé, to ukázala už Caesarova šifra. Je lepší používat ověřené standardy.' },
@@ -169,7 +169,7 @@
             '<li>🤖 Na konci roku 2026 vyšlo najevo, že AI objevila slabiny v části dnešní kryptografie. Úřady proto chtějí přechod <b>urychlit</b>, i když nejde o bezprostřední hrozbu.</li>' +
             '<li>🧮 Nové šifry (ML-KEM, ML-DSA) schovávají tajemství do rovnic se šumem a nové objevy je podle dnešních znalostí neohrožují.</li>' +
             '<li>🛡️ Přechod začíná inventurou. A každý může pomoct tím, že instaluje aktualizace.</li>' +
-            (utok() ? '<li>🕶️ Útočník hledá nejslabší místo: malý klíč, starou šifru, neaktualizovaný systém. Kdo ví, jak útočníci přemýšlejí, umí se líp bránit.</li>' : '') +
+            (utok() ? '<li><span class="ico-dark">🕶️</span> Útočník hledá nejslabší místo: malý klíč, starou šifru, neaktualizovaný systém. Kdo ví, jak útočníci přemýšlejí, umí se líp bránit.</li>' : '') +
             '<li>⚖️ Útočit se smí jen ve hře. Vniknout do cizího systému bez svolení je trestný čin.</li></ul>' +
             '<div class="callout">🇨🇿 V Česku má kybernetickou bezpečnost na starosti <b>NÚKIB</b>. Jeho reakci na tyto události jsme při přípravě hry (stav k 6. 12. 2026) nenašli. Platí jeho doporučení ke kryptografii z března 2026, které dává přednost hybridním šifrám.</div>' +
             '<p>Umělá inteligence je nástroj, který se dá použít na obou stranách. Firmy, jejichž AI slabiny našla, je nahlásily vládě USA a podpořily rychlý přechod na nové šifry.</p>';
