@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '6';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
+  var VERSION = '7';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
   var STORE = 'sifrovaci-akademie-v1';
   // Dvě strany: stejné šifry a úkoly, jiný příběh. Část třídy útočí, část brání.
   var ROLES = {
@@ -529,7 +529,8 @@
       '<div class="roles">' +
       card('obrance', 'Obránce: zachraň školu', 'Útočník s přezdívkou Specter napadl školní server. Prolomíš jeho šifru, získáš data zpátky a připravíš školu na budoucnost.') +
       card('utocnik', 'Útočník: prolom zabezpečení školy', 'Najdeš slabiny ve školním zabezpečení, prolomíš heslo ke školnímu serveru a zjistíš, kde je škola nejzranitelnější.') +
-      '</div><p class="small center">Obě strany se naučí stejné šifry, liší se příběhem. Stranu můžeš později změnit, body zůstanou.</p>';
+      '</div><p class="small center">Obě strany se naučí stejné šifry, liší se příběhem. Stranu můžeš později změnit, body zůstanou.</p>' +
+      '<footer class="foot"><p>Verze ' + VERSION + '.</p><p class="credit">Autor: Mgr. Daniel Svitič feat. Claude</p></footer>';
     var pn = root.querySelector('.pname');
     pn.value = state.name || '';
     pn.addEventListener('input', function () { state.name = pn.value.trim(); save(); });
