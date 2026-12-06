@@ -27,8 +27,8 @@
     },
     debrief: { obrance: 'Fámy odhaleny', utocnik: 'Situace zmapována' },
     title: 'Kvantová hrozba a AI',
-    summary: 'Co umí kvantový počítač, co v prosinci 2026 objevila umělá inteligence a co je jen fáma.',
-    outro: 'RSA a eliptické křivky jsou v ohrožení. Hrozí jim kvantové počítače a nově i objevy umělé inteligence. Úřady proto chtějí rychle přejít na postkvantovou kryptografii. V další kapitole zjistíš, na čem stojí.',
+    summary: 'Co umí kvantový počítač, co na konci roku 2026 objevila umělá inteligence a co je jen fáma.',
+    outro: 'RSA a eliptickým křivkám hrozí kvantové počítače. Nově se přidaly objevy umělé inteligence: týkají se části dnešních šifer, ale kterých přesně, se zatím neví. Úřady proto chtějí rychle přejít na postkvantovou kryptografii. V další kapitole zjistíš, na čem stojí.',
     steps: [
       {
         kind: 'learn',

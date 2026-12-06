@@ -10,7 +10,7 @@
     },
     debrief: { obrance: 'Specterův zámek prokouknut', utocnik: 'Zámek pochopen' },
     title: 'Zámek pro každého',
-    summary: 'Jak poslat tajnou zprávu někomu, s kým jsi se nikdy nesetkal(a)? Veřejný a soukromý klíč.',
+    summary: 'Jak poslat tajnou zprávu někomu, s kým ses nikdy nesetkal(a)? Veřejný a soukromý klíč.',
     outro: 'Veřejný klíč smí znát celý svět, soukromý klíč má jen majitel. Tohle chrání každé tvoje připojení k webu se zámečkem 🔒. V další kapitole uvidíš, jak se takový zámek postaví z matematiky.',
     steps: [
       {

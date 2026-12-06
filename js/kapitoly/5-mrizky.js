@@ -72,7 +72,7 @@
     debrief: { obrance: 'Nový štít pochopen', utocnik: 'Nová obrana prozkoumána' },
     title: 'Šifra budoucnosti: rovnice se šumem',
     summary: 'Na čem stojí postkvantová šifra ML-KEM a proč s ní nehne ani kvantový počítač.',
-    outro: function () { return 'Postkvantová kryptografie schovává tajemství do rovnic se šumem. S jednou neznámou je to hračka, se stovkami neznámých je to podle všeho, co dnes víme, neřešitelné i pro kvantový počítač. ' + (u.role() === 'utocnik' ? 'Teď už víš dost na to, abys našel(a) slabá místa školy.' : 'Teď už víš dost na to, abys pomohl(a) zabezpečit školu.'); },
+    outro: function () { return 'Postkvantová kryptografie schovává tajemství do rovnic se šumem. S jednou neznámou je to hračka, se stovkami neznámých je to podle všeho, co dnes víme, neřešitelné i pro kvantový počítač. ' + (u.role() === 'utocnik' ? 'Teď už víš dost na to, abys mohl(a) hledat slabá místa školy.' : 'Teď už víš dost na to, abys pomohl(a) zabezpečit školu.'); },
     steps: [
       {
         kind: 'task',
@@ -94,7 +94,7 @@
             var msg = res.map(function (r) { return '<span class="mono">' + (r.e[0] === 1 ? '' : r.e[0] + '·') + x + ' + ' + (r.e[1] === 1 ? '' : r.e[1] + '·') + y + ' = ' + r.v + '</span> ' + (r.ok ? '✅' : '✗ (má být ' + r.e[2] + ')'); }).join('<br>');
             if (res.every(function (r) { return r.ok; })) {
               solved = true; c.classList.add('hit');
-              u.setFb(fb, true, msg + '<br>Našel/našla jsi je: <b>x = ' + p.x + ', y = ' + p.y + '</b>. Bez šumu má soustava jediné řešení a dá se snadno spočítat.');
+              u.setFb(fb, true, msg + '<br>Máš je: <b>x = ' + p.x + ', y = ' + p.y + '</b>. Bez šumu má soustava jediné řešení a dá se snadno spočítat.');
               api.complete();
             } else {
               c.classList.add('miss');
@@ -138,7 +138,7 @@
               b.querySelector('.cnt').textContent = found;
               if (found === cands.length) {
                 b.querySelector('.cnt').parentNode.innerHTML = 'Nalezeno: <b>' + found + '</b> z <b>' + cands.length + '</b> 🎉';
-                u.setFb(fb, true, 'Máš všechna! V úvahu připadají <b>' + cands.length + '</b> dvojice, ale správná je jen jedna (x = ' + p.x + ', y = ' + p.y + '). <b>Útočník neví, která to je.</b>');
+                u.setFb(fb, true, 'Máš všechna! ' + (cands.length < 5 ? 'V úvahu připadají <b>' + cands.length + '</b> dvojice' : 'V úvahu připadá <b>' + cands.length + '</b> dvojic') + ', ale správná je jen jedna (x = ' + p.x + ', y = ' + p.y + '). <b>Útočník neví, která to je.</b>');
                 api.complete();
               } else {
                 u.setFb(fb, true, msg + '<br>Tohle políčko připadá v úvahu. Hledej dál, ještě nejsou všechna.');

@@ -125,8 +125,9 @@
                 onOk: function (a, c, restored2) {
                   var times = tm.get();
                   if (!restored2 || !times) { times = [tMul, Math.round((Date.now() - t1) / 1000)]; tm.set(times); }
-                  b.querySelector('.pc').innerHTML = '<div class="callout">⏱️ Násobení ti trvalo asi <b>' + times[0] + ' s</b>, rozklad asi <b>' + times[1] + ' s</b>. ' +
-                    'Čím větší čísla, tím víc ten rozdíl roste. Vynásobit dvě čísla o 300 číslicích zvládne počítač okamžitě. Rozložit výsledek zpátky nedokážou ani ty nejsilnější počítače na světě. Na tom stojí <b>RSA</b>.</div>';
+                  var tA = Math.max(0, Math.round(+times[0]) || 0), tB = Math.max(0, Math.round(+times[1]) || 0);
+                  b.querySelector('.pc').innerHTML = '<div class="callout">⏱️ Násobení ti trvalo asi <b>' + tA + ' s</b>, rozklad asi <b>' + tB + ' s</b>. ' +
+                    (tB > tA ? 'Čím větší čísla, tím víc ten rozdíl roste.' : 'U takhle malých čísel jde rozklad ještě rychle. Čím větší čísla, tím je ale rozklad těžší.') + ' Vynásobit dvě čísla o 300 číslicích zvládne počítač okamžitě. Rozložit výsledek zpátky nedokážou ani ty nejsilnější počítače na světě. Na tom stojí <b>RSA</b>.</div>';
                   api.complete();
                 }
               });
@@ -154,7 +155,7 @@
           u.answer(b.querySelector('.q1'), {
             label: 'Kolik je ' + p.ma + ' mod ' + p.mm + '?',
             numeric: true,
-            check: function (v) { return u.int(v) === p.ma % p.mm || 'Kolik zbyde, když ' + p.ma + ' vydělíš číslem ' + p.mm + '?'; },
+            check: function (v) { return u.int(v) === p.ma % p.mm || 'Kolik zbude, když ' + p.ma + ' vydělíš číslem ' + p.mm + '?'; },
             success: 'Ano, ' + p.ma + ' = ' + Math.floor(p.ma / p.mm) + ' · ' + p.mm + ' + ' + p.ma % p.mm + '.',
             onOk: function () {
               u.answer(b.querySelector('.q2'), {
@@ -203,7 +204,7 @@
             '<div class="m-num">2<span>zpráva</span></div>' +
             '<div class="m-box pub">🔓 na <b>3.</b> (e)<br>zbytek po dělení <b>55</b><span class="mono">2³ = 2 · 2 · 2 = 8<br>8 : 55 → zbytek 8</span></div>' +
             '<div class="m-num">8<span>šifra</span></div>' +
-            '<div class="m-box priv">🔑 na <b>27.</b> (d)<br>zbytek po dělení <b>55</b><span class="mono">8²⁷ mod 55 = 2</span></div>' +
+            '<div class="m-box priv">🔑 na <b>27.</b> (d)<br>zbytek po dělení <b>55</b><span class="mono">8<sup>27</sup> mod 55 = 2</span></div>' +
             '<div class="m-num">2<span>zpráva zpátky</span></div></div>' +
             '<p>Zápis <span class="mono">mod 55</span> znamená „zbytek po dělení 55“ (znáš ho z ciferníku). Číslo 8²⁷ má 25 číslic, to ručně nespočítá nikdo. Proto máš <b>kalkulačku zbytků</b>:</p>' +
             '<div class="cc"></div>' +
@@ -225,7 +226,7 @@
                 success: 'Správně! Zašifrovaná zpráva je <b>' + C + '</b>. Kdo nemá klíček, nepozná, že to bylo číslo ' + M + '.',
                 onOk: function () {
                   u.answer(b.querySelector('.qc'), {
-                    label: '<b>Krok 3:</b> teď jsi Bára. Rozšifruj ' + C + ' klíčkem d = 27, tedy spočítej <span class="mono">' + C + '²⁷ mod 55</span>. ' +
+                    label: '<b>Krok 3:</b> teď jsi Bára. Rozšifruj ' + C + ' klíčkem d = 27, tedy spočítej <span class="mono">' + C + '<sup>27</sup> mod 55</span>. ' +
                       'Do kalkulačky výše napiš <b>' + C + '</b>, nahoru <b>27</b> a za „mod“ <b>55</b>. Vyjde:',
                     numeric: true,
                     check: function (v) { return u.int(v) === u.modpow(C, 27, 55) || 'Zkontroluj, že máš v kalkulačce ' + C + ', 27 a 55.'; },
@@ -265,6 +266,8 @@
             '<div class="helper"><label class="field inline">Zkus vydělit ' + N + ' číslem <input class="dv" inputmode="numeric" placeholder="2"></label><span class="dv-out"></span></div></div>' +
             '<div class="stage s2 hidden"><h3>2. Spočítej φ = (p − 1) · (q − 1)</h3></div>' +
             '<div class="stage s3 hidden"><h3>3. Najdi soukromý klíč d</h3><p>Hledáme d, pro které platí <span class="mono">' + E + ' · d mod ' + PHI + ' = 1</span>.</p>' +
+            '<p class="small">Tip: nemusíš zkoušet jedno d po druhém. Součin ' + E + ' · d musí být o 1 větší než některý násobek čísla ' + PHI + ', tedy ' +
+            (PHI + 1) + ', ' + (2 * PHI + 1) + ', ' + (3 * PHI + 1) + ', ' + (4 * PHI + 1) + '… Najdi první z těch čísel, které jde beze zbytku vydělit číslem ' + E + '. Výsledek dělení je d.</p>' +
             '<div class="helper"><label class="field inline">Zkusím d = <input class="dd" inputmode="numeric"></label><span class="dd-out"></span></div></div>' +
             '<div class="stage s4 hidden"><h3>4. Rozšifruj zprávu</h3><p>Každé číslo c rozšifruj jako <span class="mono">c<sup>d</sup> mod ' + N + '</span> a výsledek převeď na písmeno.</p>' +
             '<div class="cc"></div>' + letterTable() + '</div>';
@@ -278,7 +281,10 @@
           });
           u.pair(s1, {
             ph1: 'p', ph2: 'q',
-            check: function (p1, p2) { return (p1 * p2 === N && p1 > 1 && p2 > 1) || p1 + ' × ' + p2 + ' není ' + N + '.'; },
+            check: function (p1, p2) {
+              if (p1 * p2 !== N) return p1 + ' × ' + p2 + ' = ' + (p1 * p2) + ', to není ' + N + '.';
+              return (p1 > 1 && p2 > 1) || 'Součin sedí, ale hledáme dvě prvočísla. Jednička prvočíslo není.';
+            },
             success: 'n = ' + p.p + ' × ' + p.q + '. Tajná prvočísla jsou venku!',
             onOk: function (p1, p2, restored) {
             dv.value = Math.min(p1, p2); dv.dispatchEvent(new Event('input'));
@@ -303,6 +309,7 @@
                   check: function (v) { var d = u.int(v); return (d !== null && d > 0 && (E * d) % PHI === 1) || 'Pro tohle d nevyjde ' + E + ' · d mod ' + PHI + ' = 1.'; },
                   success: 'Máme soukromý klíč! d = ' + D + '.',
                   onOk: function (v) {
+                    if (u.int(v) !== D) u.add(s3, '<p class="small">I tvoje d = ' + u.int(v) + ' funguje. Dál budeme počítat s nejmenším možným d = ' + D + '.</p>');
                     dd.value = v; dd.dispatchEvent(new Event('input'));
                     var s4 = b.querySelector('.s4'); s4.classList.remove('hidden');
                     u.modCalc(s4.querySelector('.cc'), CIPHER[0], D, N);
@@ -314,7 +321,7 @@
                         : '🔓 Heslo je <b>' + WORD + '</b>. Policie se dostala na Specterův server a škola dostane svá data zpátky bez výkupného. Šifra je prolomená.',
                       onOk: api.complete
                     });
-                    if (!restored) s4.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    if (!restored) s4.scrollIntoView({ behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
                   }
                 });
               }

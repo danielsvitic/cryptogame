@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '4';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
+  var VERSION = '5';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
   var STORE = 'sifrovaci-akademie-v1';
   // Dvě strany: stejné šifry a úkoly, jiný příběh. Část třídy útočí, část brání.
   var ROLES = {
@@ -86,6 +86,34 @@
     a = a.slice();
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
+  }
+  // Typografie: nezlomitelné mezery za jednopísmennými předložkami a spojkami, mezi číslem a jednotkou a v datech.
+  function typo(s) {
+    for (var i = 0; i < 2; i++) s = s.replace(/(^|[\s(„])([KkSsVvZzOoUuAaIi]) (?=\S)/g, '$1$2\u00a0');
+    return s
+      .replace(/(\d) (?=(%|⭐|s|min|bodů|bitů|bajtů|let|číslic|stran|hodin)(?![a-zá-ž]))/g, '$1\u00a0')
+      .replace(/(\d\.) (?=[\da-zá-ž])/g, '$1\u00a0')
+      .replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0')
+      .replace(/§ /g, '§\u00a0');
+  }
+  function typoNode(n) {
+    if (n.nodeType === 3) {
+      var par = n.parentNode;
+      if (par && par.closest && par.closest('.mono, textarea, svg, .alphabet, .calc-row')) return;
+      var t = typo(n.nodeValue);
+      // předložka na konci textu, za kterou následuje třeba tučné slovo
+      if (n.nextSibling) t = t.replace(/(^|[\s(„])([KkSsVvZzOoUuAaIi]) $/, '$1$2\u00a0');
+      if (t !== n.nodeValue) n.nodeValue = t;
+    } else if (n.nodeType === 1) {
+      for (var c = n.firstChild; c; c = c.nextSibling) typoNode(c);
+    }
+  }
+  function watchTypo(el) {
+    typoNode(el);
+    if (typeof MutationObserver !== 'function') return;
+    new MutationObserver(function (list) {
+      list.forEach(function (m) { for (var i = 0; i < m.addedNodes.length; i++) typoNode(m.addedNodes[i]); });
+    }).observe(el, { childList: true, subtree: true });
   }
   function int(v) { var n = parseInt(String(v).replace(/\s/g, ''), 10); return isNaN(n) ? null : n; }
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -258,7 +286,9 @@
         if (it.i === next) {
           next++;
           add(picked, '<li></li>').innerHTML = it.t;
+          var hadFocus = document.activeElement === b;
           b.remove();
+          if (hadFocus) { var nb = pool.querySelector('button'); if (nb) nb.focus(); }
           fb.className = 'feedback';
           fb.textContent = '';
           m.set(next);
@@ -329,7 +359,7 @@
 
   function toast(msg) {
     var t = add(document.body, '<div class="toast" role="status"></div>');
-    t.textContent = msg;
+    t.textContent = typo(msg);
     setTimeout(function () { t.classList.add('show'); }, 10);
     setTimeout(function () { t.classList.remove('show'); setTimeout(function () { t.remove(); }, 400); }, 2200);
   }
@@ -392,7 +422,7 @@
     var rb = root.querySelector('.reset'), armed = false;
     rb.addEventListener('click', function () {
       if (!armed) { armed = true; rb.textContent = '⚠️ Opravdu smazat všechny body? Klikni znovu.'; return; }
-      state = { done: {}, score: {}, name: '', answers: {}, seed: newSeed(), role: '' }; save(); showRole();
+      state = { done: {}, score: {}, name: '', answers: {}, seed: newSeed(), role: '' }; save(); briefSeen = {}; route();
     });
     root.querySelectorAll('.ch-card.locked').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); toast('Nejdřív dokonči předchozí kapitolu.'); });
@@ -419,7 +449,9 @@
     // vypisujeme jen viditelný text, značky HTML vkládáme celé
     var tick = function () {
       if (!box.isConnected) return;
-      if (full[i] === '<') i = full.indexOf('>', i) + 1; else i++;
+      if (full[i] === '<') i = full.indexOf('>', i) + 1;
+      else if (full[i] === '&' && full.indexOf(';', i) > i && full.indexOf(';', i) - i < 8) i = full.indexOf(';', i) + 1;
+      else i++;
       p.innerHTML = full.slice(0, i) + '<span class="caret">▌</span>';
       if (i < full.length) timers.push(setTimeout(tick, 18)); else p.innerHTML = full;
     };
@@ -432,20 +464,21 @@
   function countdown(box, t, onEnd) {
     var left = t.sec, start = Date.now();
     var fmt = function (x) { return Math.floor(x / 60) + ':' + ('0' + x % 60).slice(-2); };
-    box.innerHTML = '<span class="cd-label">⏱️ ' + t.label + '</span> <b class="cd-time">' + fmt(left) + '</b>';
+    box.innerHTML = '<span class="cd-label">⏱️ ' + t.label + '</span> <b class="cd-time" role="timer">' + fmt(left) + '</b>';
     var iv = setInterval(function () {
       if (!box.isConnected) return clearInterval(iv);
       left = Math.max(0, t.sec - Math.floor((Date.now() - start) / 1000));
       box.querySelector('.cd-time').textContent = fmt(left);
       box.classList.toggle('hurry', left <= 30);
-      if (!left) { clearInterval(iv); box.classList.add('over'); box.innerHTML = '⏰ ' + t.expired; }
+      if (!left) { clearInterval(iv); box.classList.remove('hurry'); box.classList.add('over'); box.innerHTML = '<span>⏰ ' + t.expired + '</span>'; }
     }, 250);
     timers.push(iv);
     return function () {
       clearInterval(iv);
       var used = Math.floor((Date.now() - start) / 1000);
       box.classList.remove('hurry'); box.classList.add('won');
-      box.innerHTML = used <= t.sec ? '✅ ' + t.won + ' Zvládl(a) jsi to za <b>' + fmt(used) + '</b>.' : '✅ ' + t.won;
+      box.classList.remove('over');
+      box.innerHTML = '<span>' + (used <= t.sec ? '✅ ' + t.won + ' Tvůj čas: <b>' + fmt(used) + '</b>.' : '✅ Hotovo! Čas sice vypršel, ale úkol máš splněný.') + '</span>';
     };
   }
 
@@ -473,7 +506,7 @@
         var nm = pn.value.trim();
         if (nm.length < 2) { setFb(root.querySelector('.name-card .feedback'), false, 'Nejdřív napiš své jméno a příjmení.'); pn.focus(); return; }
         state.name = nm; state.role = b.getAttribute('data-role'); save();
-        if (location.hash === '' || location.hash === '#') showHome(); else location.hash = '#';
+        if (location.hash === '' || location.hash === '#') route(); else location.hash = '#';
       });
     });
     window.scrollTo(0, 0);
@@ -526,11 +559,19 @@
       var hbtn = add(hb, '<button type="button" class="link hint-btn"></button>');
       var setLabel = function () { hbtn.textContent = '💡 Nápověda' + (done ? '' : ' (−' + HINT_COST + ' ⭐)'); };
       setLabel();
-      hbtn.addEventListener('click', function () {
-        if (!done) hintsUsed++;
+      // Zobrazené nápovědy se pamatují (v odpovědích kroku pod klíčem „h“), aby je nešlo „vrátit“ obnovením stránky.
+      var showHint = function () {
         add(hb, '<p class="hint"></p>').innerHTML = '💡 ' + hints[hi++];
         if (hi >= hints.length) hbtn.remove(); else setLabel();
+      };
+      hbtn.addEventListener('click', function () {
+        if (!done) hintsUsed++;
+        showHint();
+        (state.answers[key] = state.answers[key] || {}).h = hi; save();
       });
+      var hSaved = Math.min(hints.length, Math.floor(+(state.answers[key] || {}).h) || 0);
+      if (!done) hintsUsed = hSaved;
+      while (hi < hSaved) showHint();
     }
     var br = si === 0 && ch.briefing && ch.briefing[role()];
     if (br) {
@@ -545,7 +586,12 @@
       stopTimer = countdown(cb, typeof tm === 'function' ? tm(name()) : tm);
     }
     curStep = { key: key, n: 0 };
-    step.render(body, api);
+    try { step.render(body, api); } catch (e) {
+      // poškozené uložené odpovědi (např. z upraveného kódu postupu): zahodíme je a krok vykreslíme znovu
+      if (!state.answers[key]) throw e;
+      delete state.answers[key]; save();
+      curStep = { key: key, n: 0 }; body.innerHTML = ''; step.render(body, api);
+    }
     refreshNext();
     root.querySelector('.prev').addEventListener('click', function () {
       location.hash = si ? '#k-' + ch.id + '-' + (si - 1) : '#';
@@ -630,8 +676,26 @@
     });
     var a = o.a && typeof o.a === 'object' ? o.a : {};
     // odpovědi patří k zadání ze semínka; bez semínka je nepřevezmeme
-    if (res.seed !== null) Object.keys(a).forEach(function (k) { if (k in steps && a[k] && typeof a[k] === 'object') res.answers[k] = a[k]; });
+    if (res.seed !== null) Object.keys(a).forEach(function (k) {
+      if (!(k in steps) || !a[k] || typeof a[k] !== 'object' || Array.isArray(a[k])) return;
+      var c = cleanAns(a[k], 0);
+      if (c !== undefined) res.answers[k] = c;
+    });
     return res;
+  }
+  // Odpovědi z kódu postupu: jen čísla, krátké texty bez značek HTML a mělké seznamy. Cokoli jiného zahodíme.
+  function cleanAns(v, depth) {
+    if (typeof v === 'number') return isFinite(v) ? v : undefined;
+    if (typeof v === 'string') return v.length <= 100 && !/[<>&"'`\\]/.test(v) ? v : undefined;
+    if (!v || typeof v !== 'object' || depth > 4) return undefined;
+    var out = Array.isArray(v) ? [] : {}, keys = Object.keys(v);
+    if (keys.length > 200) return undefined;
+    for (var i = 0; i < keys.length; i++) {
+      var c = cleanAns(v[keys[i]], depth + 1);
+      if (c === undefined) return undefined;
+      out[keys[i]] = c;
+    }
+    return out;
   }
   function sumScore(sc) { var t = 0; for (var k in sc) t += sc[k]; return t; }
   function copyText(ta, btn) {
@@ -690,8 +754,8 @@
         '<div class="btn-row"><button type="button" class="btn primary big ok">Načíst postup</button><a class="btn secondary" href="#">Zrušit</a></div>';
       card.querySelector('.ok').addEventListener('click', function () {
         state.done = p.done; state.score = p.score; state.answers = p.answers; if (p.seed !== null) state.seed = p.seed; if (p.role) state.role = p.role; save();
-        location.hash = '#';
-        if (location.hash === '' || location.hash === '#') showHome();
+        briefSeen = {};
+        if (location.hash === '' || location.hash === '#') route(); else location.hash = '#';
         toast('Postup načten: ⭐ ' + pts);
       });
     }).catch(function () {
@@ -750,7 +814,7 @@
         }
         return showStep(ci, si);
       }
-    } else if (h[0] === 'hotovo' && idx(h[1]) >= 0) {
+    } else if (h[0] === 'hotovo' && idx(h[1]) >= 0 && (teacher || state.done[h[1]])) {
       return showChapterDone(idx(h[1]));
     } else if (h[0] === 'prenos') {
       return showTransfer();
@@ -800,6 +864,7 @@
     register: function (ch) { chapters.push(ch); },
     start: function () {
       root = document.getElementById('app');
+      watchTypo(root);
       startRain();
       window.addEventListener('hashchange', route);
       route();

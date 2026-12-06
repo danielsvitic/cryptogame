@@ -41,7 +41,7 @@ Celkem zhruba 2 vyučovací hodiny. Kapitoly 1–3 se dají stihnout v první ho
 | 5. Rovnice se šumem | princip postkvantové šifry ML-KEM | hledání řešení se šumem | 15 min |
 | 6. Mise: zabezpeč školu (útočníci: najdi slabá místa školy) | kde škola používá šifry, priority, plán přechodu | třídění dat, plán, závěrečný test | 15 min |
 
-Každý úkol dává body (celkem 215). Nápověda stojí 3 body (úkol ale dá vždy aspoň polovinu bodů). Na konci si žák vytiskne nebo uloží diplom do PDF.
+Každý úkol dává body (celkem 215). Nápověda stojí 3 body (úkol ale dá vždy aspoň polovinu bodů). Zobrazené nápovědy si hra pamatuje, takže obnovení stránky body za nápovědu nevrátí. Na konci si žák vytiskne nebo uloží diplom do PDF.
 
 ## Každý žák má jiné zadání
 
@@ -68,7 +68,7 @@ Kapitoly 2, 4 a 6 mají pro všechny stejný obsah, liší se jen pořadí odpov
 - 13 × 17 = `221`; 323 = `17 × 19`
 - 23 mod 6 = `5`; 100 mod 7 = `2`
 - RSA (n = 55, e = 3, d = 27): 4³ = `64`, 64 mod 55 = `9` (zašifrovaná zpráva), 9²⁷ mod 55 = `4` (rozšifrování na kalkulačce)
-- Specterova zpráva (u útočníků zpráva správce sítě): n = 91 = `7 × 13`, φ = `72`, d = `29`, zpráva `76 · 51 · 63 · 44` → 20, 25, 7, 18 → **`TYGR`**
+- Specterova zpráva (u útočníků zpráva správce sítě): n = 91 = `7 × 13`, φ = `72`, d = `29` (rychlá cesta: 5 · d musí být o 1 větší než násobek 72, tedy 73, 145, 217…; 145 : 5 = 29), zpráva `76 · 51 · 63 · 44` → 20, 25, 7, 18 → **`TYGR`**
 
 **Kapitola 4**
 - Pravda: výzva NSA k urychlení; firmy tají podrobnosti kvůli útočníkům
@@ -78,7 +78,7 @@ Kapitoly 2, 4 a 6 mají pro všechny stejný obsah, liší se jen pořadí odpov
 **Kapitola 5:** podle zadání žáka (viz režim pro učitele). Ukázka: bez šumu x + y = 11, 2x + y = 15 → `x = 4, y = 7`; se šumem (x + y ≈ 12, 2x + y ≈ 14) připadají v úvahu `(2, 9), (3, 8), (3, 9), (4, 7)`. Hra vždy volí rovnice tak, aby se šumem vyšly 3 až 6 možnosti.
 
 **Kapitola 6**
-- Tajné roky (útočníci: cenné i za roky): zdravotní údaje, známky, údaje zaměstnanců. Tajné krátce / vůbec (útočníci: brzy bezcenné): jídelníček, výsledky přijímaček před zveřejněním, rozvrh
+- Tajné roky (útočníci: cenné i za roky): zdravotní údaje, známky, údaje zaměstnanců. Krátce, nebo vůbec ne (útočníci: brzy bezcenné): jídelníček, výsledky přijímaček před zveřejněním, rozvrh
 - Plán: inventura → posouzení rizik → priority → výměna
 - Test: 2030; aktualizace; ověřit u oficiálních zdrojů; hybrid jako pojistka; přihlásit se do cizího účtu bez svolení je trestný čin
 

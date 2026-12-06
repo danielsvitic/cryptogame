@@ -74,7 +74,7 @@
           b.innerHTML = utok()
             ? '<p>Vzpomeň si na <b>„ulož teď, rozšifruj později“</b>. Útočník si může zašifrovaná data stáhnout už dnes a rozšifrovat je, až to půjde. Má to ale cenu jen u dat, která budou tajná a cenná i za mnoho let. Roztřiď je:</p>'
             : '<p>Vzpomeň si na <b>„ulož teď, rozšifruj později“</b>. Nejvíc spěchá ochrana dat, která musí zůstat tajná ještě za mnoho let. Roztřiď je:</p>';
-          var long = utok() ? '💰 Cenné i za roky' : '🗄️ Tajné roky', short = utok() ? '🗑️ Brzy bezcenné' : '⏱️ Tajné krátce / vůbec';
+          var long = utok() ? '💰 Cenné i za roky' : '🗄️ Tajné roky', short = utok() ? '🗑️ Brzy bezcenné' : '⏱️ Krátce, nebo vůbec ne';
           u.sort(b, {
             groups: [long, short],
             items: [
@@ -117,7 +117,7 @@
               keepOrder: true,
               options: [
                 { t: 'do konce roku 2026', why: 'Do konce roku 2026 má přechod jen <b>začít</b>.' },
-                { t: 'do roku 2030', ok: true, why: 'Ano. Zbytek systémů má být hotový do roku 2035.' },
+                { t: 'do roku 2030', ok: true, why: 'Ano. Co nejvíc ostatních systémů má být hotových do roku 2035.' },
                 { t: 'do roku 2050', why: 'To by bylo příliš pozdě. EU chce kritickou infrastrukturu mít hotovou do roku 2030.' }
               ]
             },
@@ -166,13 +166,13 @@
             '<li>🔑 Veřejný klíč zamyká, soukromý odemyká. Díky tomu se dá bezpečně komunikovat s kýmkoli.</li>' +
             '<li>🔢 RSA stojí na tom, že rozložit velké číslo na prvočísla je těžké.</li>' +
             '<li>⚛️ Kvantový počítač by RSA i eliptické křivky prolomil. Proto vznikla <b>postkvantová kryptografie</b>.</li>' +
-            '<li>🤖 V prosinci 2026 objevila AI slabiny v části dnešní kryptografie. Úřady proto chtějí přechod <b>urychlit</b>, i když nejde o bezprostřední hrozbu.</li>' +
+            '<li>🤖 Na konci roku 2026 vyšlo najevo, že AI objevila slabiny v části dnešní kryptografie. Úřady proto chtějí přechod <b>urychlit</b>, i když nejde o bezprostřední hrozbu.</li>' +
             '<li>🧮 Nové šifry (ML-KEM, ML-DSA) schovávají tajemství do rovnic se šumem a nové objevy je podle dnešních znalostí neohrožují.</li>' +
             '<li>🛡️ Přechod začíná inventurou. A každý může pomoct tím, že instaluje aktualizace.</li>' +
             (utok() ? '<li>🕶️ Útočník hledá nejslabší místo: malý klíč, starou šifru, neaktualizovaný systém. Kdo ví, jak útočníci přemýšlejí, umí se líp bránit.</li>' : '') +
             '<li>⚖️ Útočit se smí jen ve hře. Vniknout do cizího systému bez svolení je trestný čin.</li></ul>' +
-            '<div class="callout">🇨🇿 V Česku má kybernetickou bezpečnost na starosti <b>NÚKIB</b>. K 6. 12. 2026 jsme jeho reakci na tyto události nenašli. Platí jeho doporučení ke kryptografii z března 2026, které dává přednost hybridním šifrám.</div>' +
-            '<p>Umělá inteligence je nástroj, který se dá použít na obou stranách. Firmy ji teď používají k tomu, aby slabiny našly a opravily dřív, než je najdou útočníci.</p>';
+            '<div class="callout">🇨🇿 V Česku má kybernetickou bezpečnost na starosti <b>NÚKIB</b>. Jeho reakci na tyto události jsme při přípravě hry (stav k 6. 12. 2026) nenašli. Platí jeho doporučení ke kryptografii z března 2026, které dává přednost hybridním šifrám.</div>' +
+            '<p>Umělá inteligence je nástroj, který se dá použít na obou stranách. Firmy, jejichž AI slabiny našla, je nahlásily vládě USA a podpořily rychlý přechod na nové šifry.</p>';
           api.complete();
         }
       }
