@@ -9,14 +9,40 @@
   var teacher = /[?&]ucitel\b/.test(location.search);
   var state = load();
 
+  // Každý hráč má vlastní „semínko“, ze kterého se generují jeho zadání (zprávy, čísla, klíče).
+  function newSeed() { return Math.floor(Math.random() * 4294967296); }
   function load() {
-    var empty = { done: {}, score: {}, name: '', answers: {} };
+    var st = { done: {}, score: {}, name: '', answers: {}, seed: newSeed() };
     try {
       var s = JSON.parse(localStorage.getItem(STORE) || '{}');
-      return { done: s.done || {}, score: s.score || {}, name: s.name || '', answers: s.answers || {} };
-    } catch (e) { return empty; }
+      st.done = s.done || {}; st.score = s.score || {}; st.name = s.name || '';
+      // starší uložení bez semínka měla pevná zadání, jejich odpovědi k novým zadáním nepasují
+      if (typeof s.seed === 'number') { st.seed = s.seed; st.answers = s.answers || {}; }
+    } catch (e) { /* nic */ }
+    try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) { /* soukromý režim */ }
+    return st;
   }
   function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* soukromý režim */ } }
+
+  /* ---------- náhoda podle semínka ----------
+     rng('název') vrací vždy stejnou posloupnost čísel pro stejného hráče a stejný název úlohy. */
+  function rng(name) {
+    var h = 2166136261 ^ state.seed;
+    name = String(name);
+    for (var i = 0; i < name.length; i++) { h ^= name.charCodeAt(i); h = Math.imul(h, 16777619); }
+    var a = h >>> 0;
+    var f = function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    f.int = function (lo, hi) { return lo + Math.floor(f() * (hi - lo + 1)); };
+    f.pick = function (arr) { return arr[Math.floor(f() * arr.length)]; };
+    return f;
+  }
+  function seed() { return state.seed; }
 
   /* ---------- pomocné funkce ---------- */
   var ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -349,7 +375,7 @@
     var rb = root.querySelector('.reset'), armed = false;
     rb.addEventListener('click', function () {
       if (!armed) { armed = true; rb.textContent = '⚠️ Opravdu smazat všechny body? Klikni znovu.'; return; }
-      state = { done: {}, score: {}, name: '', answers: {} }; save(); showHome();
+      state = { done: {}, score: {}, name: '', answers: {}, seed: newSeed() }; save(); showHome();
     });
     root.querySelectorAll('.ch-card.locked').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); toast('Nejdřív dokonči předchozí kapitolu.'); });
@@ -391,15 +417,19 @@
         refreshNext();
       }
     };
-    if (step.hints && step.hints.length) {
+    var hints = typeof step.hints === 'function' ? step.hints() : step.hints;
+    if (teacher && step.solution) {
+      add(root.querySelector('.hints'), '<p class="solution"></p>').innerHTML = '👩‍🏫 <b>Řešení:</b> ' + step.solution();
+    }
+    if (hints && hints.length) {
       var hb = root.querySelector('.hints'), hi = 0;
       var hbtn = add(hb, '<button type="button" class="link hint-btn"></button>');
       var setLabel = function () { hbtn.textContent = '💡 Nápověda' + (done ? '' : ' (−' + HINT_COST + ' ⭐)'); };
       setLabel();
       hbtn.addEventListener('click', function () {
         if (!done) hintsUsed++;
-        add(hb, '<p class="hint"></p>').innerHTML = '💡 ' + step.hints[hi++];
-        if (hi >= step.hints.length) hbtn.remove(); else setLabel();
+        add(hb, '<p class="hint"></p>').innerHTML = '💡 ' + hints[hi++];
+        if (hi >= hints.length) hbtn.remove(); else setLabel();
       });
     }
     curStep = { key: key, n: 0 };
@@ -421,7 +451,7 @@
     var ch = chapters[ci], nextCh = chapters[ci + 1];
     root.innerHTML = topbar(true) +
       '<section class="card center done-card"><div class="big-icon">' + ch.icon + '</div><h1>Kapitola splněna!</h1>' +
-      '<p class="lead">' + ch.outro + '</p><p>Máš celkem <b>⭐ ' + total() + '</b> bodů.</p>' +
+      '<p class="lead">' + (typeof ch.outro === 'function' ? ch.outro() : ch.outro) + '</p><p>Máš celkem <b>⭐ ' + total() + '</b> bodů.</p>' +
       '<div class="btn-row">' + (nextCh ? '<a class="btn primary big" href="#k-' + nextCh.id + '-0">Další kapitola: ' + nextCh.title + ' →</a>' : '<a class="btn primary big" href="#diplom">🎓 Získat diplom</a>') +
       '<a class="btn secondary" href="#">Mapa akademie</a></div></section>';
     window.scrollTo(0, 0);
@@ -448,7 +478,7 @@
   var canZip = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
 
   function packProgress() {
-    var json = JSON.stringify({ v: 1, d: Object.keys(state.done), s: state.score, a: state.answers });
+    var json = JSON.stringify({ v: 1, r: state.seed, d: Object.keys(state.done), s: state.score, a: state.answers });
     var bytes = new TextEncoder().encode(json);
     if (!canZip) return Promise.resolve('p' + b64u(bytes));
     return pipe(bytes, new CompressionStream('deflate-raw')).then(function (z) { return 'z' + b64u(z); });
@@ -474,7 +504,7 @@
   // Převezme jen to, co ve hře opravdu existuje, a body nejvýš do maxima kroku.
   function sanitize(o) {
     if (!o || o.v !== 1) throw new Error('verze');
-    var res = { done: {}, score: {}, answers: {} }, steps = {};
+    var res = { done: {}, score: {}, answers: {}, seed: (typeof o.r === 'number' && o.r >= 0 && o.r < 4294967296) ? Math.floor(o.r) : null }, steps = {};
     chapters.forEach(function (c) { c.steps.forEach(function (st, i) { steps[c.id + ':' + i] = st.points || 0; }); });
     (Array.isArray(o.d) ? o.d : []).forEach(function (id) {
       if (chapters.some(function (c) { return c.id === id; })) res.done[id] = true;
@@ -485,7 +515,8 @@
       if (k in steps && steps[k] > 0 && isFinite(v) && v >= 0) res.score[k] = Math.min(Math.round(v), steps[k]);
     });
     var a = o.a && typeof o.a === 'object' ? o.a : {};
-    Object.keys(a).forEach(function (k) { if (k in steps && a[k] && typeof a[k] === 'object') res.answers[k] = a[k]; });
+    // odpovědi patří k zadání ze semínka; bez semínka je nepřevezmeme
+    if (res.seed !== null) Object.keys(a).forEach(function (k) { if (k in steps && a[k] && typeof a[k] === 'object') res.answers[k] = a[k]; });
     return res;
   }
   function sumScore(sc) { var t = 0; for (var k in sc) t += sc[k]; return t; }
@@ -544,7 +575,7 @@
         (total() > 0 ? '<p class="callout warn">Na tomhle zařízení už máš <b>⭐ ' + total() + '</b> bodů. Načtením kódu tento postup nahradíš.</p>' : '') +
         '<div class="btn-row"><button type="button" class="btn primary big ok">Načíst postup</button><a class="btn secondary" href="#">Zrušit</a></div>';
       card.querySelector('.ok').addEventListener('click', function () {
-        state.done = p.done; state.score = p.score; state.answers = p.answers; save();
+        state.done = p.done; state.score = p.score; state.answers = p.answers; if (p.seed !== null) state.seed = p.seed; save();
         location.hash = '#';
         if (location.hash === '' || location.hash === '#') showHome();
         toast('Postup načten: ⭐ ' + pts);
@@ -620,7 +651,7 @@
     },
     u: {
       ABC: ABC, esc: esc, norm: norm, lettersOnly: lettersOnly, caesar: caesar, modpow: modpow,
-      isPrime: isPrime, shuffle: shuffle, int: int, el: el, add: add, setFb: setFb,
+      isPrime: isPrime, shuffle: shuffle, rng: rng, seed: seed, teacher: teacher, int: int, el: el, add: add, setFb: setFb,
       answer: answer, pair: pair, memo: memo, alphabet: alphabet, modCalc: modCalc, quiz: quiz, order: order, sort: sort, slides: slides, toast: toast
     }
   };

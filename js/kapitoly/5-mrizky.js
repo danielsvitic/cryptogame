@@ -1,11 +1,35 @@
 (function (u) {
   'use strict';
 
-  // Tajná čísla x = 4, y = 7.
-  // Bez šumu: x + y = 11, 2x + y = 15 → jediné řešení.
-  // Se šumem (±1): x + y ≈ 12, 2x + y ≈ 14 → 4 kandidáti.
-  var CLEAN = [[1, 1, 11], [2, 1, 15]];
-  var NOISY = [[1, 1, 12], [2, 1, 14]];
+  // Zadání pro konkrétního hráče: tajná čísla x, y (0–9), dvě rovnice bez šumu (jediné řešení)
+  // a tytéž rovnice se šumem ±1, u kterých připadají v úvahu 3 až 6 dvojic.
+  var cache = {};
+  function candidates(eqs) {
+    var c = [];
+    for (var x = 0; x <= 9; x++) for (var y = 0; y <= 9; y++) {
+      if (eqs.every(function (e) { return Math.abs(e[0] * x + e[1] * y - e[2]) <= 1; })) c.push(x + ',' + y);
+    }
+    return c;
+  }
+  function P() {
+    var sd = u.seed();
+    if (cache.seed === sd) return cache.p;
+    var r = u.rng('mrizky'), p = null;
+    for (var t = 0; t < 2000 && !p; t++) {
+      var x = r.int(1, 8), y = r.int(1, 8);
+      var a1 = r.int(1, 3), b1 = r.int(1, 3), a2 = r.int(1, 3), b2 = r.int(1, 3);
+      if (a1 * b2 - a2 * b1 === 0) continue;
+      var n1 = r.int(-1, 1), n2 = r.int(-1, 1);
+      if (n1 === 0 && n2 === 0) continue;
+      var clean = [[a1, b1, a1 * x + b1 * y], [a2, b2, a2 * x + b2 * y]];
+      var noisy = [[a1, b1, clean[0][2] + n1], [a2, b2, clean[1][2] + n2]];
+      var c = candidates(noisy);
+      if (c.length >= 3 && c.length <= 6) p = { x: x, y: y, CLEAN: clean, NOISY: noisy, cands: c };
+    }
+    if (!p) p = { x: 4, y: 7, CLEAN: [[1, 1, 11], [2, 1, 15]], NOISY: [[1, 1, 12], [2, 1, 14]], cands: candidates([[1, 1, 12], [2, 1, 14]]) };
+    cache = { seed: sd, p: p };
+    return p;
+  }
 
   function eqText(e, approx) {
     var a = e[0] === 1 ? '' : e[0] + '·', b = e[1] === 1 ? '' : e[1] + '·';
@@ -49,8 +73,10 @@
         kind: 'task',
         title: 'Najdi tajná čísla',
         points: 10,
-        hints: ['Z první rovnice: když x = 4, pak y = 7. Platí to i pro druhou rovnici?'],
+        hints: function () { var p = P(); return ['Zkus x = ' + p.x + '. Jaké y pak vyjde z první rovnice? Platí to i pro druhou?']; },
+        solution: function () { var p = P(); return 'x = ' + p.x + ', y = ' + p.y; },
         render: function (b, api) {
+          var p = P(), CLEAN = p.CLEAN;
           b.innerHTML =
             '<p>Postkvantová šifra <b>ML-KEM</b> neschovává tajemství do prvočísel, ale do <b>soustavy rovnic</b>. Začneme jednoduše.</p>' +
             '<p>Tajná čísla <b>x</b> a <b>y</b> jsou od 0 do 9. Víš, že platí:</p>' +
@@ -60,10 +86,10 @@
           grid(b.querySelector('.gr'), function (x, y, c) {
             if (solved) return;
             var res = CLEAN.map(function (e) { var v = e[0] * x + e[1] * y; return { v: v, ok: v === e[2], e: e }; });
-            var msg = res.map(function (r) { return '<span class="mono">' + (r.e[0] === 1 ? '' : r.e[0] + '·') + x + ' + ' + y + ' = ' + r.v + '</span> ' + (r.ok ? '✅' : '✗ (má být ' + r.e[2] + ')'); }).join('<br>');
+            var msg = res.map(function (r) { return '<span class="mono">' + (r.e[0] === 1 ? '' : r.e[0] + '·') + x + ' + ' + (r.e[1] === 1 ? '' : r.e[1] + '·') + y + ' = ' + r.v + '</span> ' + (r.ok ? '✅' : '✗ (má být ' + r.e[2] + ')'); }).join('<br>');
             if (res.every(function (r) { return r.ok; })) {
               solved = true; c.classList.add('hit');
-              u.setFb(fb, true, msg + '<br>Našel/našla jsi je: <b>x = 4, y = 7</b>. Bez šumu má soustava jediné řešení a dá se snadno spočítat.');
+              u.setFb(fb, true, msg + '<br>Našel/našla jsi je: <b>x = ' + p.x + ', y = ' + p.y + '</b>. Bez šumu má soustava jediné řešení a dá se snadno spočítat.');
               api.complete();
             } else {
               c.classList.add('miss');
@@ -76,8 +102,14 @@
         kind: 'break',
         title: 'Teď se šumem',
         points: 15,
-        hints: ['Políčka, která vyhovují, leží blízko sebe. Zkus okolí x = 3, y = 8.', 'Hledej políčka se součtem x + y od 11 do 13.'],
+        hints: function () {
+          var p = P(), other = p.cands.filter(function (c) { return c !== p.x + ',' + p.y; })[0].split(',');
+          return ['Políčka, která vyhovují, leží blízko sebe. Zkus okolí x = ' + other[0] + ', y = ' + other[1] + '.',
+            'Všechna správná políčka: ' + p.cands.map(function (c) { return '(' + c.replace(',', ', ') + ')'; }).join(', ') + '.'];
+        },
+        solution: function () { return P().cands.map(function (c) { return '(' + c.replace(',', ', ') + ')'; }).join(', '); },
         render: function (b, api) {
+          var p = P(), NOISY = p.NOISY;
           var cands = [];
           for (var x = 0; x <= 9; x++) for (var y = 0; y <= 9; y++) {
             if (NOISY.every(function (e) { return Math.abs(e[0] * x + e[1] * y - e[2]) <= 1; })) cands.push(x + ',' + y);
@@ -90,14 +122,14 @@
           var fb = b.querySelector('.feedback'), found = 0;
           grid(b.querySelector('.gr'), function (x, y, c) {
             var res = NOISY.map(function (e) { var v = e[0] * x + e[1] * y; return { v: v, d: Math.abs(v - e[2]), e: e }; });
-            var msg = res.map(function (r) { return '<span class="mono">' + (r.e[0] === 1 ? '' : r.e[0] + '·') + x + ' + ' + y + ' = ' + r.v + '</span> ' + (r.d <= 1 ? '✅ (≈ ' + r.e[2] + ')' : '✗ (je to o ' + r.d + ' mimo)'); }).join('<br>');
+            var msg = res.map(function (r) { return '<span class="mono">' + (r.e[0] === 1 ? '' : r.e[0] + '·') + x + ' + ' + (r.e[1] === 1 ? '' : r.e[1] + '·') + y + ' = ' + r.v + '</span> ' + (r.d <= 1 ? '✅ (≈ ' + r.e[2] + ')' : '✗ (je to o ' + r.d + ' mimo)'); }).join('<br>');
             c.disabled = true;
             if (cands.indexOf(x + ',' + y) >= 0) {
               c.classList.add('hit'); found++;
               b.querySelector('.cnt').textContent = found;
               if (found === cands.length) {
                 b.querySelector('.cnt').parentNode.innerHTML = 'Nalezeno: <b>' + found + '</b> z <b>' + cands.length + '</b> 🎉';
-                u.setFb(fb, true, 'Máš všechna! V úvahu připadají <b>' + cands.length + '</b> dvojice, ale správná je jen jedna (x = 4, y = 7). <b>Útočník neví, která to je.</b>');
+                u.setFb(fb, true, 'Máš všechna! V úvahu připadají <b>' + cands.length + '</b> dvojice, ale správná je jen jedna (x = ' + p.x + ', y = ' + p.y + '). <b>Útočník neví, která to je.</b>');
                 api.complete();
               } else {
                 u.setFb(fb, true, msg + '<br>Tohle políčko připadá v úvahu. Hledej dál, ještě nejsou všechna.');
@@ -114,13 +146,14 @@
         title: 'Proč šum pomáhá',
         points: 10,
         render: function (b, api) {
+          var p = P(), NUMS = ['', 'Jedna', 'Dvě', 'Tři', 'Čtyři', 'Pět', 'Šest'], cnt = p.cands.length;
           u.quiz(b, [
             {
               q: 'Kolik řešení měla soustava <b>bez šumu</b>?',
               options: [
                 { t: 'Jedno', ok: true, why: 'Ano, bez šumu se tajná čísla dají jednoznačně spočítat.' },
-                { t: 'Čtyři', why: 'Čtyři kandidáti byli až se šumem.' },
-                { t: 'Žádné', why: 'Jedno řešení tam bylo: x = 4, y = 7.' }
+                { t: NUMS[cnt], why: 'Tolik kandidátů (' + cnt + ') bylo až se šumem.' },
+                { t: 'Žádné', why: 'Jedno řešení tam bylo: x = ' + p.x + ', y = ' + p.y + '.' }
               ]
             },
             {

@@ -1,8 +1,23 @@
 (function (u) {
   'use strict';
-  var SECRET = 'ZITRA VE DVE U ROZBITE LAVICKY';
-  var SECRET_KEY = 11;
-  var CIPHER = u.caesar(SECRET, SECRET_KEY);
+
+  // Zadání pro konkrétního hráče (podle jeho semínka)
+  var WORDS = ['SKOLA', 'HESLO', 'ZPRAVA', 'TAJNY', 'SIFRA', 'SERVER', 'KLAVESNICE', 'POCITAC', 'TABULE', 'UCEBNA'];
+  var MESSAGES = ['SRAZ V PARKU', 'SEJDEME SE V JIDELNE', 'HESLO JE MODRA', 'ZITRA V OSM U BRANY', 'KLIC JE POD ROHOZKOU', 'CEKEJ U TELOCVICNY', 'BALIK JE NA POSTE'];
+  var SECRETS = ['ZITRA VE DVE U ROZBITE LAVICKY', 'SCHUZKA JE PRESUNUTA NA PATEK', 'DATA JSOU UKRYTA NA SERVERU', 'NIKOMU NERIKEJ O TE ZPRAVE', 'SEJDEME SE ZA SKOLNI JIDELNOU', 'HESLO K WIFI JE NA NASTENCE'];
+  var cache = {};
+  function P() {
+    var sd = u.seed();
+    if (cache.seed === sd) return cache.p;
+    var r = u.rng('caesar');
+    var p = { word: r.pick(WORDS), k1: r.int(2, 7), msg: r.pick(MESSAGES), secret: r.pick(SECRETS), k3: r.int(7, 21) };
+    do { p.k2 = r.int(2, 8); } while (p.k2 === p.k1);
+    p.wordC = u.caesar(p.word, p.k1);
+    p.msgC = u.caesar(p.msg, p.k2);
+    p.secretC = u.caesar(p.secret, p.k3);
+    cache = { seed: sd, p: p };
+    return p;
+  }
 
   Akademie.register({
     id: 'caesar',
@@ -41,15 +56,17 @@
         kind: 'task',
         title: 'Zašifruj slovo',
         points: 10,
-        hints: ['Najdi písmeno S v horním řádku a podívej se, co je pod ním.', 'První písmeno zašifrovaného slova je V.'],
+        hints: function () { var p = P(); return ['Najdi písmeno ' + p.word[0] + ' v horním řádku a podívej se, co je pod ním.', 'První písmeno zašifrovaného slova je ' + p.wordC[0] + '.']; },
+        solution: function () { return P().wordC; },
         render: function (b, api) {
-          b.innerHTML = '<p>Zašifruj slovo <b class="mono">SKOLA</b> klíčem <b>3</b>. Pomůže ti tabulka: písmeno nahoře nahradíš písmenem pod ním.</p>';
-          u.alphabet(b, 3);
+          var p = P();
+          b.innerHTML = '<p>Zašifruj slovo <b class="mono">' + p.word + '</b> klíčem <b>' + p.k1 + '</b>. Pomůže ti tabulka: písmeno nahoře nahradíš písmenem pod ním.</p>';
+          u.alphabet(b, p.k1);
           u.answer(b, {
             label: 'Zašifrované slovo:',
             placeholder: 'např. ABCDE',
-            check: function (v) { return u.lettersOnly(v) === u.caesar('SKOLA', 3) || 'Ještě to nesedí. Zkontroluj písmeno po písmenu.'; },
-            success: 'Správně, SKOLA se zašifruje jako VNROD.',
+            check: function (v) { return u.lettersOnly(v) === p.wordC || 'Ještě to nesedí. Zkontroluj písmeno po písmenu.'; },
+            success: 'Správně, ' + p.word + ' se zašifruje jako ' + p.wordC + '.',
             onOk: api.complete
           });
         }
@@ -58,16 +75,17 @@
         kind: 'task',
         title: 'Rozšifruj zprávu',
         points: 10,
-        hints: ['Při rozšifrování jdeš opačně: najdi písmeno v dolním řádku a přečti písmeno nad ním.', 'Zpráva začíná slovem SRAZ.'],
+        hints: function () { return ['Při rozšifrování jdeš opačně: najdi písmeno v dolním řádku a přečti písmeno nad ním.', 'Zpráva začíná slovem ' + P().msg.split(' ')[0] + '.']; },
+        solution: function () { return P().msg; },
         render: function (b, api) {
-          var c = u.caesar('SRAZ V PARKU', 4);
-          b.innerHTML = '<p>Spojka ti poslala zprávu zašifrovanou klíčem <b>4</b>:</p><div class="mono big-code">' + c + '</div>' +
+          var p = P();
+          b.innerHTML = '<p>Kamarád ti poslal zprávu zašifrovanou klíčem <b>' + p.k2 + '</b>:</p><div class="mono big-code">' + p.msgC + '</div>' +
             '<p>Rozšifruj ji. Tentokrát čteš tabulku zespodu nahoru.</p>';
-          u.alphabet(b, 4);
+          u.alphabet(b, p.k2);
           u.answer(b, {
             label: 'Rozšifrovaná zpráva:',
-            check: function (v) { return u.lettersOnly(v) === 'SRAZVPARKU' || 'Takhle zpráva nezní. Hledej písmena v dolním řádku.'; },
-            success: 'Správně: SRAZ V PARKU.',
+            check: function (v) { return u.lettersOnly(v) === u.lettersOnly(p.msg) || 'Takhle zpráva nezní. Hledej písmena v dolním řádku.'; },
+            success: 'Správně: ' + p.msg + '.',
             onOk: api.complete
           });
         }
@@ -76,8 +94,10 @@
         kind: 'break',
         title: 'Neznámý klíč',
         points: 15,
-        hints: ['Posouvej jezdcem, dokud zpráva nebude dávat smysl.', 'Klíč je mezi 10 a 15.'],
+        hints: function () { var k = P().k3; return ['Posouvej jezdcem, dokud zpráva nebude dávat smysl.', 'Klíč je mezi ' + (k - 2) + ' a ' + (k + 3) + '.']; },
+        solution: function () { return 'klíč ' + P().k3 + ' (' + P().secret + ')'; },
         render: function (b, api) {
+          var p = P(), CIPHER = p.secretC, SECRET = p.secret, SECRET_KEY = p.k3;
           b.innerHTML =
             '<p>Zachytil se vzkaz, ale <b>klíč neznáme</b>:</p><div class="mono big-code">' + CIPHER + '</div>' +
             '<p>Vyzkoušej různé klíče. Až uvidíš čitelnou zprávu, zadej klíč.</p>' +
@@ -108,6 +128,7 @@
             '<tr><td>AES-128 (dnešní šifra)</td><td class="mono nums">340 282 366 920 938 463 463 374 607 431 768 211 456</td><td>déle, než existuje vesmír</td></tr></table>' +
             '<p>Dnešní šifra AES je proti hrubé síle bezpečná. Má ale jeden háček: <b>odesílatel i příjemce musí znát stejný klíč</b>. ' +
             'Jak se na něm domluvit s někým na druhém konci světa, když vás může někdo odposlouchávat? To vyřešíme v další kapitole.</p>';
+          var p = P(), CIPHER = p.secretC, SECRET_KEY = p.k3;
           var bm = u.memo();
           b.querySelector('.brute').addEventListener('click', function () {
             bm.set(1);

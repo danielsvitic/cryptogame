@@ -25,18 +25,28 @@ Celkem zhruba 2 vyučovací hodiny. Kapitoly 1–3 se dají stihnout v první ho
 
 Každý úkol dává body (celkem 215). Nápověda stojí 3 body (úkol ale dá vždy aspoň polovinu bodů). Na konci si žák vytiskne nebo uloží diplom do PDF.
 
+## Každý žák má jiné zadání
+
+Aby žáci nemohli opisovat, dostane každý vlastní zprávy, čísla a klíče. Zadání se vygeneruje při prvním spuštění hry a zůstává stejné, když se žák vrací ke krokům nebo přenese postup na jiné zařízení. Po „Smazat můj postup“ dostane žák nové zadání.
+
+Liší se:
+- **Kapitola 1:** slovo a klíč k zašifrování, zpráva a klíč k rozšifrování, zpráva s neznámým klíčem.
+- **Kapitola 3:** čísla na násobení a rozklad, příklady modulo, číslo, které žák šifruje RSA (klíče n = 55, e = 3, d = 27 zůstávají), Specterovy klíče (n, e, d) i heslo.
+- **Kapitola 5:** tajná čísla x, y a rovnice.
+
+Kapitoly 2, 4 a 6 mají pro všechny stejný obsah, liší se jen pořadí odpovědí v kvízech.
+
+**Řešení konkrétního žáka:** otevři hru na jeho zařízení s `?ucitel` na konci adresy. U každého úkolu se pak zobrazí zelený rámeček **„Řešení“**, platný pro zadání toho žáka. Žák bez `?ucitel` řešení nevidí.
+
 ## Řešení úkolů
 
-**Kapitola 1**
-- Zašifruj SKOLA klíčem 3 → `VNROD`
-- Rozšifruj `WVED Z TEVOY` (klíč 4) → `SRAZ V PARKU`
-- Neznámý klíč → `11`, zpráva „ZITRA VE DVE U ROZBITE LAVICKY“
+**Kapitola 1:** podle zadání žáka (viz režim pro učitele). Princip: posun každého písmene o klíč, při rozšifrování opačně. Neznámý klíč se najde zkoušením (útok hrubou silou).
 
 **Kapitola 2**
 - Pořadí: zámek Adamovi → Adam zamkne → pošle → Bára odemkne
 - Kvíz: veřejný klíč; ne, je potřeba soukromý klíč; zámeček u HTTPS
 
-**Kapitola 3**
+**Kapitola 3:** podle zadání žáka (viz režim pro učitele). Ukázkový průchod pro jedno možné zadání:
 - 13 × 17 = `221`; 323 = `17 × 19`
 - 23 mod 6 = `5`; 100 mod 7 = `2`
 - RSA (n = 55, e = 3, d = 27): 4³ = `64`, 64 mod 55 = `9` (zašifrovaná zpráva), 9²⁷ mod 55 = `4` (rozšifrování na kalkulačce)
@@ -47,9 +57,7 @@ Každý úkol dává body (celkem 215). Nápověda stojí 3 body (úkol ale dá 
 - Nepravda / nepotvrzeno: „AI prolomila RSA“; slabiny se týkají ML-KEM; zveřejněný seznam šifer; „AI prolomila Kyber“ (2023)
 - Ohrožené: RSA, eliptické křivky, Caesar. Odolné: AES-256, ML-KEM, SHA-256
 
-**Kapitola 5**
-- Bez šumu: x + y = 11, 2x + y = 15 → `x = 4, y = 7`
-- Se šumem (x + y ≈ 12, 2x + y ≈ 14): `(2, 9), (3, 8), (3, 9), (4, 7)`
+**Kapitola 5:** podle zadání žáka (viz režim pro učitele). Ukázka: bez šumu x + y = 11, 2x + y = 15 → `x = 4, y = 7`; se šumem (x + y ≈ 12, 2x + y ≈ 14) připadají v úvahu `(2, 9), (3, 8), (3, 9), (4, 7)`. Hra vždy volí rovnice tak, aby se šumem vyšly 3 až 6 možnosti.
 
 **Kapitola 6**
 - Tajné roky: zdravotní údaje, známky, údaje zaměstnanců. Tajné krátce / vůbec: jídelníček, výsledky přijímaček před zveřejněním, rozvrh
