@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '3';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
+  var VERSION = '4';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
   var STORE = 'sifrovaci-akademie-v1';
   // Dvě strany: stejné šifry a úkoly, jiný příběh. Část třídy útočí, část brání.
   var ROLES = {
@@ -729,6 +729,8 @@
 
   function route() {
     clearTimers();
+    document.body.classList.toggle('role-utocnik', state.role === 'utocnik');
+    rainColor = getComputedStyle(document.body).getPropertyValue('--rain').trim() || '#3dff8f';
     if (location.hash.indexOf('#postup-') === 0) {
       var code = location.hash.slice(8);
       // kód z adresy hned odstraníme, aby nezůstal v historii a nešel omylem sdílet
@@ -758,10 +760,47 @@
     showHome();
   }
 
+  /* ---------- „padající kód“ v pozadí ----------
+     Jemná animace: padají číslice a písmena (jako zašifrované zprávy). Na pozadí karty se zastaví,
+     při omezení animací v systému se nespustí. */
+  var rainColor = '#3dff8f';
+  function startRain() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var cv = document.createElement('canvas'), cx = cv.getContext && cv.getContext('2d');
+    if (!cx) return;
+    cv.id = 'rain'; cv.setAttribute('aria-hidden', 'true');
+    document.body.insertBefore(cv, document.body.firstChild);
+    var CH = '0123456789ABCDEF+=#*<>%', size = 16, cols = [], w = 0, h = 0, last = 0;
+    function resize() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth; h = window.innerHeight;
+      cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = [];
+      for (var i = 0; i < Math.ceil(w / size); i++) cols.push({ y: Math.random() * -h, v: .4 + Math.random() * .8 });
+    }
+    function frame(t) {
+      requestAnimationFrame(frame);
+      if (document.hidden || t - last < 60) return;  // asi 16 snímků za sekundu stačí
+      last = t;
+      cx.fillStyle = 'rgba(2, 8, 5, .18)'; cx.fillRect(0, 0, w, h);
+      cx.font = size + 'px ui-monospace, Menlo, Consolas, monospace';
+      cols.forEach(function (c, i) {
+        cx.fillStyle = Math.random() < .04 ? '#eafff2' : rainColor;
+        cx.fillText(CH[Math.floor(Math.random() * CH.length)], i * size, c.y);
+        c.y += size * c.v;
+        if (c.y > h + size && Math.random() > .97) { c.y = -size; c.v = .4 + Math.random() * .8; }
+      });
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    requestAnimationFrame(frame);
+  }
+
   window.Akademie = {
     register: function (ch) { chapters.push(ch); },
     start: function () {
       root = document.getElementById('app');
+      startRain();
       window.addEventListener('hashchange', route);
       route();
     },
