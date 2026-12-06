@@ -22,7 +22,7 @@
         kind: 'mission',
         title: 'Kde všude škola šifruje',
         render: function (b, api) {
-          var h = '<div class="story">📨 Vedení školy čte zprávy o NSA a BSI a ptá se: <b>„Týká se to i nás?“</b> Tvým úkolem je to zjistit.</div>' +
+          var h = '<div class="story">📨 Data ze Specterova útoku se podařilo zachránit. Vedení školy ale teď čte zprávy o NSA a BSI a ptá se: <b>„Jsme připravení na to, co přijde? Týká se to i nás?“</b> Tvým úkolem je to zjistit.</div>' +
             '<p>Ťukni na každou část školní IT a podívej se, jakou kryptografii používá a co by hrozilo, kdyby ji někdo prolomil. Prozkoumáno: <b class="cnt">0</b> z ' + SYSTEMS.length + '</p><div class="sys-grid">';
           SYSTEMS.forEach(function (s, i) {
             h += '<button type="button" class="sys" data-i="' + i + '"><span class="sys-icon">' + s[0] + '</span><span>' + s[1] + '</span></button>';

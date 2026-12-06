@@ -16,7 +16,7 @@ Celkem zhruba 2 vyučovací hodiny. Kapitoly 1–3 se dají stihnout v první ho
 |---|---|---|---|
 | 1. Caesarova šifra | posun písmen, klíč | rozšifrování s neznámým klíčem (hrubá síla) | 10–15 min |
 | 2. Zámek pro každého | veřejný a soukromý klíč (analogie visacího zámku) | pořadí kroků, kvíz | 10 min |
-| 3. RSA | prvočísla, modulo, výroba klíčů RSA | „zpráva ransomwarového gangu“: rozklad n, výpočet d, rozšifrování | 25 min |
+| 3. RSA | prvočísla, modulo, výroba klíčů RSA | „útok na školní server“: rozklad n, výpočet d, rozšifrování | 25 min |
 | 4. Kvantová hrozba a AI | kvantový počítač, „ulož teď, rozšifruj později“, události 2026 | „Pravda, nebo fáma?“, co přežije | 15 min |
 | 5. Rovnice se šumem | princip postkvantové šifry ML-KEM | hledání řešení se šumem | 15 min |
 | 6. Mise: zabezpeč školu | kde škola používá šifry, priority, plán přechodu | třídění dat, plán, závěrečný test | 15 min |
@@ -38,7 +38,7 @@ Každý úkol dává body (celkem 215). Nápověda stojí 3 body (úkol ale dá 
 - 13 × 17 = `221`; 323 = `17 × 19`
 - 23 mod 6 = `5`; 100 mod 7 = `2`
 - RSA (n = 55, e = 3, d = 27): 4³ = `64`, 64 mod 55 = `9` (zašifrovaná zpráva), 9²⁷ mod 55 = `4` (rozšifrování na kalkulačce)
-- Zpráva gangu: n = 91 = `7 × 13`, φ = `72`, d = `29`, zpráva `76 · 51 · 63 · 44` → 20, 25, 7, 18 → **`TYGR`**
+- Specterova zpráva: n = 91 = `7 × 13`, φ = `72`, d = `29`, zpráva `76 · 51 · 63 · 44` → 20, 25, 7, 18 → **`TYGR`**
 
 **Kapitola 4**
 - Pravda: výzva NSA k urychlení; firmy tají podrobnosti kvůli útočníkům
