@@ -1,7 +1,7 @@
 (function (u) {
   'use strict';
 
-  // Trezor Doktora Šifry: n = 7 · 13 = 91, φ = 72, e = 5, d = 29
+  // Zpráva ransomwarového gangu: n = 7 · 13 = 91, φ = 72, e = 5, d = 29
   var N = 91, E = 5, PHI = 72, WORD = 'TYGR';
   var NUMS = WORD.split('').map(function (c) { return u.ABC.indexOf(c) + 1; });
   var CIPHER = NUMS.map(function (m) { return u.modpow(m, E, N); });
@@ -42,7 +42,7 @@
     id: 'rsa',
     icon: '🔢',
     title: 'RSA: zámek z prvočísel',
-    summary: 'Násobit je snadné, rozkládat těžké. Postav si RSA a vyloupni trezor Doktora Šifry.',
+    summary: 'Násobit je snadné, rozkládat těžké. Postav si RSA a prolom zprávu ransomwarového gangu.',
     outro: 'RSA šlo prolomit jen proto, že číslo 91 je malé. Skutečné klíče mají přes 600 číslic a běžné počítače je rozložit nedokážou. Jenže co kdyby existoval úplně jiný druh počítače? A co když na slabinu přijde umělá inteligence?',
     steps: [
       {
@@ -183,7 +183,7 @@
       },
       {
         kind: 'break',
-        title: 'Vyloupení trezoru',
+        title: 'Zpráva ransomwarového gangu',
         points: 25,
         hints: [
           'Zkus dělit 91 malými prvočísly: 2, 3, 5, 7…',
@@ -193,9 +193,12 @@
         ],
         render: function (b, api) {
           b.innerHTML =
-            '<div class="story">🕵️ Padouch <b>Doktor Šifra</b> poslal heslo ke svému trezoru. Zachytili jsme jeho <b>veřejný klíč</b> a zašifrovanou zprávu.</div>' +
-            '<div class="keys"><div class="key pub">🔓 Veřejný klíč<br><b class="mono">n = ' + N + ', e = ' + E + '</b></div>' +
-            '<div class="key msg">✉️ Zpráva<br><b class="mono">' + CIPHER.join(' · ') + '</b></div></div>' +
+            '<div class="story">🚨 <b>Ransomwarový gang</b> napadl nemocnici. Zašifroval její data a za jejich vrácení chce výkupné v bitcoinech. ' +
+            'Kyberpolicie zachytila zprávu, ve které šéf gangu posílá ostatním členům <b>heslo k serveru</b>, kde gang schovává klíče k datům nemocnice. ' +
+            'Zprávu zašifroval RSA. Máme jeho <b>veřejný klíč</b> a zašifrovanou zprávu. Když ji prolomíš, policie se na server dostane.</div>' +
+            '<p class="small">Ransomware je vyděračský program: zašifruje data oběti a za jejich vrácení chce peníze.</p>' +
+            '<div class="keys"><div class="key pub">🔓 Veřejný klíč šéfa gangu<br><b class="mono">n = ' + N + ', e = ' + E + '</b></div>' +
+            '<div class="key msg">✉️ Zachycená zpráva<br><b class="mono">' + CIPHER.join(' · ') + '</b></div></div>' +
             '<p>Každé číslo je jedno písmeno (A = 1, B = 2, … Z = 26). Abychom zprávu přečetli, potřebujeme <b>soukromý klíč d</b>. Postupuj jako Bára, jen pozpátku:</p>' +
             '<div class="stage s1"><h3>1. Rozlož n na prvočísla</h3>' +
             '<div class="helper"><label class="field inline">Zkus vydělit 91 číslem <input class="dv" inputmode="numeric" placeholder="2"></label><span class="dv-out"></span></div></div>' +
@@ -243,9 +246,9 @@
                     var s4 = b.querySelector('.s4'); s4.classList.remove('hidden');
                     u.modCalc(s4.querySelector('.cc'), CIPHER[0], 29, N);
                     u.answer(s4, {
-                      label: 'Heslo k trezoru:',
-                      check: function (v) { return u.lettersOnly(v) === WORD || 'Tohle heslo trezor neotevře. Zkontroluj všechna čtyři čísla.'; },
-                      success: '🔓 Trezor je otevřený! Heslo je <b>' + WORD + '</b>. Šifra je prolomená.',
+                      label: 'Heslo k serveru gangu:',
+                      check: function (v) { return u.lettersOnly(v) === WORD || 'Tohle heslo server nepustí. Zkontroluj všechna čtyři čísla.'; },
+                      success: '🔓 Heslo je <b>' + WORD + '</b>. Policie se dostala na server gangu a nemocnice dostane svá data zpátky bez výkupného. Šifra je prolomená.',
                       onOk: api.complete
                     });
                     if (!restored) s4.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -264,7 +267,7 @@
           var digits = '';
           for (var i = 0; i < 617; i++) digits += i === 0 ? 1 + Math.floor(Math.random() * 9) : Math.floor(Math.random() * 10);
           b.innerHTML =
-            '<p>Trezor šlo vyloupit, protože 91 je malé číslo. Skutečné RSA (RSA-2048) používá n s <b>617 číslicemi</b>. Takhle nějak vypadá (číslice jsou tu náhodné, jen pro ukázku velikosti):</p>' +
+            '<p>Zprávu gangu šlo prolomit jen proto, že 91 je malé číslo. Skutečný gang by použil velký klíč a tak snadno by to nešlo. Skutečné RSA (RSA-2048) používá n s <b>617 číslicemi</b>. Takhle nějak vypadá (číslice jsou tu náhodné, jen pro ukázku velikosti):</p>' +
             '<div class="mono bignum">' + digits + '</div>' +
             '<p>Rozložit takové číslo na prvočísla by běžným počítačům trvalo nepředstavitelně dlouho.</p>' +
             '<div class="callout">📱 Vedle RSA se používá i <b>kryptografie na eliptických křivkách</b> (ECC). Stojí na jiné těžké úloze a stačí jí mnohem menší klíče ' +

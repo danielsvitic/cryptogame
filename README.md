@@ -6,7 +6,7 @@ Výuková webová hra o šifrách pro 8. a 9. třídu ZŠ (předmět informatika
 
 1. **Caesarova šifra**: posun písmen, útok hrubou silou
 2. **Zámek pro každého**: veřejný a soukromý klíč
-3. **RSA: zámek z prvočísel**: prvočísla, modulo, „vyloupení trezoru“
+3. **RSA: zámek z prvočísel**: prvočísla, modulo, prolomení zprávy ransomwarového gangu
 4. **Kvantová hrozba a AI**: Shorův algoritmus, „ulož teď, rozšifruj později“, události prosince 2026, pravda vs. fáma
 5. **Šifra budoucnosti: rovnice se šumem**: princip ML-KEM
 6. **Mise: zabezpeč školu**: kde škola šifruje, priority, plán přechodu → diplom
