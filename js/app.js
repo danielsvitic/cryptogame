@@ -3,6 +3,7 @@
 (function () {
   'use strict';
 
+  var VERSION = '2';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
   var STORE = 'sifrovaci-akademie-v1';
   // Dvě strany: stejné šifry a úkoly, jiný příběh. Část třídy útočí, část brání.
   var ROLES = {
@@ -382,7 +383,7 @@
       html += '<a class="btn primary big diploma-btn" href="#diplom">🎓 Získat diplom</a>';
     }
     html += '<a class="btn secondary transfer-btn" href="#prenos">📲 Pokračovat na jiném zařízení (QR kód)</a>';
-    html += '<footer class="foot"><p>Hra vychází z událostí a doporučení známých k 6. 12. 2026. Co je nepotvrzené, je ve hře tak označené.</p>' +
+    html += '<footer class="foot"><p>Hra vychází z událostí a doporučení známých k 6. 12. 2026. Co je nepotvrzené, je ve hře tak označené. Verze ' + VERSION + '.</p>' +
       (teacher ? '<p>👩‍🏫 Režim pro učitele: všechny kapitoly jsou odemčené.</p>' : '') +
       '<button type="button" class="link reset">Smazat můj postup</button></footer>';
     root.innerHTML = html;
