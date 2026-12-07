@@ -17,8 +17,7 @@
   var state = load();
 
   // Každý hráč má vlastní „semínko“, ze kterého se generují jeho zadání (zprávy, čísla, klíče).
-  // Semínko má 17 bitů (131 072 různých zadání), aby se vešlo do krátkého kódu postupu.
-  function newSeed() { return Math.floor(Math.random() * 131072); }
+  function newSeed() { return Math.floor(Math.random() * 4294967296); }
   function load() {
     var st = { done: {}, score: {}, name: '', answers: {}, seed: newSeed(), role: '' };
     try {
@@ -704,63 +703,12 @@
   }
   var canZip = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
 
-  /* Krátký kód postupu: 8 znaků (např. K7QM-2XAP). Hra se hraje popořadě, takže stačí uložit,
-     kam hráč došel, kolik bodů ztratil za nápovědy, stranu a semínko. Rozepsané odpovědi se nepřenášejí.
-     Bity: semínko 17, strana 1, splněné kapitoly 3, splněné bodované kroky v další kapitole 3,
-     ztracené body 7, nápovědy v rozdělaném kroku 3 a kontrolní součet 6 = 40 bitů = 8 znaků base32. */
-  var B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';  // bez I, L, O a U, aby se nepletly
-  function pointedSteps(c) { var r = []; c.steps.forEach(function (st, i) { if (st.points) r.push(i); }); return r; }
-  function shortCode() {
-    var d = 0, k = 0, pen = 0, cur = 0;
-    while (d < chapters.length && state.done[chapters[d].id]) {
-      pointedSteps(chapters[d]).forEach(function (i) { var c = chapters[d], v = state.score[c.id + ':' + i]; pen += c.steps[i].points - (v === undefined ? c.steps[i].points : v); });
-      d++;
-    }
-    if (d < chapters.length) {
-      var c = chapters[d], ps = pointedSteps(c);
-      while (k < ps.length && state.score[c.id + ':' + ps[k]] !== undefined) { pen += c.steps[ps[k]].points - state.score[c.id + ':' + ps[k]]; k++; }
-      var a = k < ps.length && state.answers[c.id + ':' + ps[k]];
-      cur = a && typeof a.h === 'number' ? a.h : 0;
-    }
-    var v = ((((((state.seed % 131072) * 2 + (state.role === 'utocnik' ? 1 : 0)) * 8 + d) * 8 + k) * 128 + Math.min(pen, 127)) * 8 + Math.min(cur, 7));
-    var full = v * 64 + v % 61, out = '';
-    for (var i = 0; i < 8; i++) { out = B32[full % 32] + out; full = Math.floor(full / 32); }
-    return out;
+  function packProgress() {
+    var json = JSON.stringify({ v: 1, r: state.seed, o: state.role, d: Object.keys(state.done), s: state.score, a: state.answers });
+    var bytes = new TextEncoder().encode(json);
+    if (!canZip) return Promise.resolve('p' + b64u(bytes));
+    return pipe(bytes, new CompressionStream('deflate-raw')).then(function (z) { return 'z' + b64u(z); });
   }
-  function readShort(code) {
-    var full = 0;
-    for (var i = 0; i < 8; i++) {
-      var x = B32.indexOf(code[i]);
-      if (x < 0) throw new Error('znak');
-      full = full * 32 + x;
-    }
-    var v = Math.floor(full / 64);
-    if (full % 64 !== v % 61) throw new Error('kontrola');
-    var cur = v % 8; v = Math.floor(v / 8);
-    var pen = v % 128; v = Math.floor(v / 128);
-    var k = v % 8; v = Math.floor(v / 8);
-    var d = v % 8; v = Math.floor(v / 8);
-    var r = v % 2, seed = Math.floor(v / 2);
-    if (d > chapters.length || (d === chapters.length && (k || cur))) throw new Error('rozsah');
-    var res = { done: {}, score: {}, answers: {}, seed: seed, role: r ? 'utocnik' : 'obrance' }, keys = [];
-    for (var ci = 0; ci <= d && ci < chapters.length; ci++) {
-      var c = chapters[ci], ps = pointedSteps(c);
-      if (ci < d) res.done[c.id] = true;
-      var n = ci < d ? ps.length : k;
-      if (n > ps.length) throw new Error('rozsah');
-      for (var j = 0; j < n; j++) keys.push([c.id + ':' + ps[j], c.steps[ps[j]].points]);
-      if (ci === d && cur) { if (k >= ps.length) throw new Error('rozsah'); res.answers[c.id + ':' + ps[k]] = { h: cur }; }
-    }
-    // ztracené body rozdělíme od začátku (nejvýš na polovinu každého úkolu, stejně jako u nápověd)
-    keys.forEach(function (kp) { var cut = Math.min(pen, kp[1] - Math.ceil(kp[1] / 2)); res.score[kp[0]] = kp[1] - cut; pen -= cut; });
-    if (pen) throw new Error('rozsah');
-    return res;
-  }
-  // Text od uživatele na kód: velká písmena, bez mezer a pomlček, záměny O→0 a I/L→1.
-  function normShort(text) { return String(text).toUpperCase().replace(/[\s-]+/g, '').replace(/O/g, '0').replace(/[IL]/g, '1'); }
-  function prettyCode(c) { return c.slice(0, 4) + '-' + c.slice(4); }
-
-  function packProgress() { return Promise.resolve(shortCode()); }
   function codeFrom(text) {
     text = String(text || '').trim();
     var i = text.indexOf('#postup-');
@@ -768,9 +716,7 @@
     return text.replace(/\s+/g, '');
   }
   function unpackProgress(text) {
-    var code = codeFrom(text), sc = normShort(code);
-    if (/^[0-9A-Z]{8}$/.test(sc)) return Promise.resolve().then(function () { return readShort(sc); });
-    // starší dlouhé kódy (verze 1–7) pořád fungují
+    var code = codeFrom(text);
     return Promise.resolve().then(function () {
       if (!/^[zp][A-Za-z0-9_-]+$/.test(code)) throw new Error('format');
       var bytes = unb64u(code.slice(1));
@@ -820,7 +766,7 @@
   function sumScore(sc) { var t = 0; for (var k in sc) t += sc[k]; return t; }
   function copyText(el, btn) {
     var text = el.value !== undefined ? el.value : el.textContent;
-    function done() { btn.textContent = '✅ Zkopírováno'; setTimeout(function () { btn.textContent = '📋 Kopírovat'; }, 2000); }
+    function done() { btn.textContent = '✅ Zkopírováno'; setTimeout(function () { btn.textContent = '📋 Kopírovat kód'; }, 2000); }
     function fallback() {
       try { var r = document.createRange(); r.selectNodeContents(el); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand('copy'); done(); }
       catch (e) { toast('Označ kód a zkopíruj ho ručně.'); }
@@ -835,27 +781,29 @@
     root.innerHTML = topbar(true, back) +
       '<section class="card"><h1>📲 Pokračuj na jiném zařízení</h1>' +
       (has ? '<p>Tvůj postup: <b>⭐ ' + total() + '</b> bodů, splněno <b>' + doneCount + ' z ' + chapters.length + '</b> kapitol. Ukládá se jen v tomhle prohlížeči. Na jiné zařízení si ho přeneseš kódem:</p>' +
-        '<div class="bigcode-box"><div class="bigcode mono" aria-label="Kód postupu"></div><button type="button" class="btn copy">📋 Kopírovat</button></div>' +
-        '<p class="small">Kód si opiš, vyfoť, nebo naskenuj QR kód telefonem. Na druhém zařízení otevři hru, klikni nahoře na 📲 a kód zadej. ' +
-        'Kód přenese body, kam jsi došel(a), a tvoji stranu. Rozepsané odpovědi ani jméno nepřenáší.</p>' +
-        '<div class="qr-box">Připravuji QR kód…</div>'
+        '<h2>1. Naskenuj QR kód telefonem</h2><div class="qr-box">Připravuji QR kód…</div>' +
+        '<h2>2. Nebo si zkopíruj kód postupu</h2>' +
+        '<p class="small">Kód je dlouhý, proto ho neopisuj: zkopíruj ho a pošli si ho třeba e-mailem nebo do Teams. Na druhém zařízení otevři hru, klikni nahoře na 📲 a kód vlož do políčka „Mám kód z jiného zařízení“.</p>' +
+        '<textarea class="code-out mono" readonly rows="3" aria-label="Kód postupu"></textarea>' +
+        '<button type="button" class="btn copy">📋 Kopírovat kód</button>' +
+        '<p class="small">Kód přenese body, odpovědi, kam jsi došel(a), a tvoji stranu. Jméno nepřenáší.</p>'
         : '<p>Zatím nemáš žádné body, takže tu není co přenášet. Jestli máš kód z jiného zařízení, zadej ho níže.</p>') + '</section>' +
       '<section class="card"><h2>📥 Mám kód z jiného zařízení</h2>' +
-      '<div class="answer-row narrow"><input class="code-in mono" maxlength="1200" placeholder="např. K7QM-2XAP" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kód postupu k načtení">' +
-      '<button type="button" class="btn primary load">Načíst</button></div><div class="feedback" aria-live="polite"></div></section>';
-    var qrBox = root.querySelector('.qr-box'), out = root.querySelector('.bigcode');
+      '<textarea class="code-in mono" rows="3" placeholder="Sem vlož kód postupu nebo celý odkaz" autocomplete="off" spellcheck="false" aria-label="Kód postupu k načtení"></textarea>' +
+      '<button type="button" class="btn primary load">Načíst postup</button><div class="feedback" aria-live="polite"></div></section>';
+    var qrBox = root.querySelector('.qr-box'), out = root.querySelector('.code-out');
     if (has) packProgress().then(function (code) {
-      out.textContent = prettyCode(code);
+      out.value = code;
       var web = /^https?:$/.test(location.protocol);
       if (!web) {
-        qrBox.innerHTML = '<p class="callout warn">QR kód funguje, jen když je hra zveřejněná na webu (třeba na GitHub Pages). Teď je hra otevřená ze souboru, takže by ji telefon neotevřel. Použij kód výše.</p>';
+        qrBox.innerHTML = '<p class="callout warn">QR kód funguje, jen když je hra zveřejněná na webu (třeba na GitHub Pages). Teď je hra otevřená ze souboru, takže by ji telefon neotevřel. Použij kód níže.</p>';
         return;
       }
       var link = location.origin + location.pathname + '#postup-' + code;
       try {
         qrBox.innerHTML = '<div class="qr">' + QR.svg(link) + '</div><p class="small">Otevři v telefonu fotoaparát a namiř ho na kód. Otevře se hra a nabídne ti načtení postupu.</p>';
       } catch (e) {
-        qrBox.innerHTML = '';
+        qrBox.innerHTML = '<p class="callout warn">Postup je na QR kód moc velký. Použij kód níže.</p>';
       }
     });
     var cp = root.querySelector('.copy');
@@ -867,7 +815,6 @@
       showImport(v);
     }
     root.querySelector('.load').addEventListener('click', go);
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
     window.scrollTo(0, 0);
   }
 
@@ -889,7 +836,7 @@
         toast('Postup načten: ⭐ ' + pts);
       });
     }).catch(function () {
-      root.querySelector('.card').innerHTML = '<h1>📥 Načíst postup</h1><p class="callout warn">Kód se nepodařilo přečíst. Zkontroluj, že máš všech 8 znaků a žádný není přepsaný (třeba 8 a B nebo 5 a S).</p>' +
+      root.querySelector('.card').innerHTML = '<h1>📥 Načíst postup</h1><p class="callout warn">Kód se nepodařilo přečíst. Zkontroluj, že je zkopírovaný celý.</p>' +
         '<div class="btn-row"><button type="button" class="btn primary retry">Zkusit znovu</button><a class="btn secondary" href="#">Mapa akademie</a></div>';
       root.querySelector('.retry').addEventListener('click', function () {
         if (location.hash === '#prenos') showTransfer(); else location.hash = '#prenos';
