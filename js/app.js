@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '7';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
+  var VERSION = '8';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
   var STORE = 'sifrovaci-akademie-v1';
   // Dvě strany: stejné šifry a úkoly, jiný příběh. Část třídy útočí, část brání.
   var ROLES = {
@@ -17,7 +17,8 @@
   var state = load();
 
   // Každý hráč má vlastní „semínko“, ze kterého se generují jeho zadání (zprávy, čísla, klíče).
-  function newSeed() { return Math.floor(Math.random() * 4294967296); }
+  // Semínko má 17 bitů (131 072 různých zadání), aby se vešlo do krátkého kódu postupu.
+  function newSeed() { return Math.floor(Math.random() * 131072); }
   function load() {
     var st = { done: {}, score: {}, name: '', answers: {}, seed: newSeed(), role: '' };
     try {
@@ -411,9 +412,53 @@
     mission: '🛡️ Mise'
   };
 
-  function topbar(back) {
-    return '<div class="topbar">' + (back ? '<a class="link" href="#">← Mapa akademie</a>' : '<span class="brand">🔐 Šifrovací akademie</span>') +
-      '<span class="chip" title="Tvoje body">⭐ <b class="score">' + total() + '</b></span></div>';
+  // Horní lišta: zpět / název, ikony nástrojů a body. Kliknutí na ikony obsluhuje jeden posluchač ve start().
+  function topbar(back, backHref) {
+    var off = animOff();
+    return '<div class="topbar">' + (back ? '<a class="link back" href="' + (backHref || '#') + '">← ' + (backHref && backHref !== '#' ? 'Zpět' : 'Mapa<span class="wide"> akademie</span>') + '</a>' : '<span class="brand">🔐 Šifrovací akademie</span>') +
+      '<span class="tools">' +
+      '<a class="tool" href="#prenos" title="Pokračovat na jiném zařízení" aria-label="Pokračovat na jiném zařízení">📲</a>' +
+      '<button type="button" class="tool tool-anim' + (off ? ' off' : '') + '" aria-pressed="' + (off ? 'false' : 'true') + '" title="' + (off ? 'Zapnout animace' : 'Vypnout animace') + '" aria-label="Animace">✨</button>' +
+      (state.name || total() ? '<button type="button" class="tool tool-del" title="Smazat můj postup" aria-label="Smazat můj postup">🗑️</button>' : '') +
+      '<span class="chip" title="Tvoje body">⭐ <b class="score">' + total() + '</b></span></span></div>';
+  }
+  function toggleAnim(btn) {
+    try { if (animOff()) localStorage.removeItem(ANIM); else localStorage.setItem(ANIM, 'off'); } catch (e) { /* soukromý režim */ }
+    var off = animOff();
+    document.body.classList.toggle('no-anim', off);
+    btn.classList.toggle('off', off);
+    btn.setAttribute('aria-pressed', off ? 'false' : 'true');
+    btn.title = off ? 'Zapnout animace' : 'Vypnout animace';
+    toast(off ? 'Animace vypnuté' : 'Animace zapnuté');
+  }
+  // Potvrzovací okno pro smazání postupu.
+  function confirmDelete(opener) {
+    var ov = add(document.body, '<div class="modal-bg" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mdl-t">' +
+      '<h2 id="mdl-t">🗑️ Smazat postup?</h2><p>Přijdeš o všechny body (⭐ ' + total() + ') a začneš úplně od začátku: znovu zadáš jméno a vybereš stranu.</p>' +
+      '<p class="small">Chceš jen pokračovat na jiném zařízení? Pak nic nemaž a klikni nahoře na 📲.</p>' +
+      '<div class="btn-row"><button type="button" class="btn danger yes">Smazat</button><button type="button" class="btn secondary no">Zrušit</button></div></div></div>');
+    function close() { ov.remove(); document.removeEventListener('keydown', esc); if (opener && opener.isConnected) opener.focus(); }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', esc);
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    ov.querySelector('.no').addEventListener('click', close);
+    ov.querySelector('.yes').addEventListener('click', function () {
+      close();
+      state = { done: {}, score: {}, name: '', answers: {}, seed: newSeed(), role: '' }; save(); briefSeen = {};
+      if (location.hash === '' || location.hash === '#') route(); else location.hash = '#';
+      toast('Postup smazán');
+    });
+    ov.querySelector('.no').focus();
+  }
+  // Kam se vrátit: první nesplněný úkol (nebo mapa, když je všechno hotové).
+  function resumeHash() {
+    for (var ci = 0; ci < chapters.length; ci++) {
+      var c = chapters[ci];
+      if (state.done[c.id]) continue;
+      for (var si = 0; si < c.steps.length; si++) if (c.steps[si].points && state.score[c.id + ':' + si] === undefined) return '#k-' + c.id + '-' + si;
+      return '#k-' + c.id + '-' + (c.steps.length - 1);
+    }
+    return '';
   }
 
   function showHome() {
@@ -428,7 +473,8 @@
       '<p class="role-line">Ahoj, <b>' + name() + '</b>! Tvoje strana: <b>' + ROLES[role()].icon + ' ' + ROLES[role()].name + '</b> · <a class="link" href="#role">Změnit</a></p>' +
       '<p class="lead small">Každá kapitola má dvě části: nejdřív se naučíš, jak šifra funguje, a pak ji zkusíš prolomit.</p>' +
       '<div class="progress-line"><span style="width:' + Math.round(100 * total() / Math.max(1, maxTotal())) + '%"></span></div>' +
-      '<div class="progress-text">⭐ ' + total() + ' z ' + maxTotal() + ' bodů</div></header>' +
+      '<div class="progress-text">⭐ ' + total() + ' z ' + maxTotal() + ' bodů</div>' +
+      (total() > 0 && resumeHash() ? '<a class="btn primary resume" href="' + resumeHash() + '">▶ Pokračovat, kde jsem skončil(a)</a>' : '') + '</header>' +
       '<div class="chapters">';
     chapters.forEach(function (c, i) {
       var open = unlocked(i), done = state.done[c.id];
@@ -440,23 +486,10 @@
     if (allDone()) {
       html += '<a class="btn primary big diploma-btn" href="#diplom">🎓 Získat diplom</a>';
     }
-    html += '<a class="btn secondary transfer-btn" href="#prenos">📲 Pokračovat na jiném zařízení (QR kód)</a>';
     html += '<footer class="foot"><p>Hra vychází z událostí a doporučení známých k 6. 12. 2026. Co je nepotvrzené, je ve hře tak označené. Verze ' + VERSION + '.</p>' +
       (teacher ? '<p>👩‍🏫 Režim pro učitele: všechny kapitoly jsou odemčené.</p>' : '') +
-      '<button type="button" class="link anim-toggle"></button> · <button type="button" class="link reset">Smazat můj postup</button><p class="credit">Autor: Mgr. Daniel Svitič feat. Claude</p></footer>';
+      '<p class="credit">Autor: Mgr. Daniel Svitič feat. Claude</p></footer>';
     root.innerHTML = html;
-    var ab = root.querySelector('.anim-toggle');
-    var animLabel = function () { ab.textContent = animOff() ? 'Zapnout animace' : 'Vypnout animace'; ab.setAttribute('aria-pressed', animOff() ? 'true' : 'false'); };
-    animLabel();
-    ab.addEventListener('click', function () {
-      try { if (animOff()) localStorage.removeItem(ANIM); else localStorage.setItem(ANIM, 'off'); } catch (e) { /* soukromý režim */ }
-      document.body.classList.toggle('no-anim', animOff()); animLabel();
-    });
-    var rb = root.querySelector('.reset'), armed = false;
-    rb.addEventListener('click', function () {
-      if (!armed) { armed = true; rb.textContent = '⚠️ Opravdu smazat všechny body? Klikni znovu.'; return; }
-      state = { done: {}, score: {}, name: '', answers: {}, seed: newSeed(), role: '' }; save(); briefSeen = {}; route();
-    });
     root.querySelectorAll('.ch-card.locked').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); toast('Nejdřív dokonči předchozí kapitolu.'); });
     });
@@ -530,6 +563,7 @@
       card('obrance', 'Obránce: zachraň školu', 'Útočník s přezdívkou Specter napadl školní server. Prolomíš jeho šifru, získáš data zpátky a připravíš školu na budoucnost.') +
       card('utocnik', 'Útočník: prolom zabezpečení školy', 'Najdeš slabiny ve školním zabezpečení, prolomíš heslo ke školnímu serveru a zjistíš, kde je škola nejzranitelnější.') +
       '</div><p class="small center">Obě strany se naučí stejné šifry, liší se příběhem. Stranu můžeš později změnit, body zůstanou.</p>' +
+      '<p class="small center">Už jsi hrál(a) na jiném zařízení? <a class="link" href="#prenos">📲 Zadej kód postupu</a></p>' +
       '<footer class="foot"><p>Verze ' + VERSION + '.</p><p class="credit">Autor: Mgr. Daniel Svitič feat. Claude</p></footer>';
     var pn = root.querySelector('.pname');
     pn.value = state.name || '';
@@ -670,12 +704,63 @@
   }
   var canZip = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
 
-  function packProgress() {
-    var json = JSON.stringify({ v: 1, r: state.seed, o: state.role, d: Object.keys(state.done), s: state.score, a: state.answers });
-    var bytes = new TextEncoder().encode(json);
-    if (!canZip) return Promise.resolve('p' + b64u(bytes));
-    return pipe(bytes, new CompressionStream('deflate-raw')).then(function (z) { return 'z' + b64u(z); });
+  /* Krátký kód postupu: 8 znaků (např. K7QM-2XAP). Hra se hraje popořadě, takže stačí uložit,
+     kam hráč došel, kolik bodů ztratil za nápovědy, stranu a semínko. Rozepsané odpovědi se nepřenášejí.
+     Bity: semínko 17, strana 1, splněné kapitoly 3, splněné bodované kroky v další kapitole 3,
+     ztracené body 7, nápovědy v rozdělaném kroku 3 a kontrolní součet 6 = 40 bitů = 8 znaků base32. */
+  var B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';  // bez I, L, O a U, aby se nepletly
+  function pointedSteps(c) { var r = []; c.steps.forEach(function (st, i) { if (st.points) r.push(i); }); return r; }
+  function shortCode() {
+    var d = 0, k = 0, pen = 0, cur = 0;
+    while (d < chapters.length && state.done[chapters[d].id]) {
+      pointedSteps(chapters[d]).forEach(function (i) { var c = chapters[d], v = state.score[c.id + ':' + i]; pen += c.steps[i].points - (v === undefined ? c.steps[i].points : v); });
+      d++;
+    }
+    if (d < chapters.length) {
+      var c = chapters[d], ps = pointedSteps(c);
+      while (k < ps.length && state.score[c.id + ':' + ps[k]] !== undefined) { pen += c.steps[ps[k]].points - state.score[c.id + ':' + ps[k]]; k++; }
+      var a = k < ps.length && state.answers[c.id + ':' + ps[k]];
+      cur = a && typeof a.h === 'number' ? a.h : 0;
+    }
+    var v = ((((((state.seed % 131072) * 2 + (state.role === 'utocnik' ? 1 : 0)) * 8 + d) * 8 + k) * 128 + Math.min(pen, 127)) * 8 + Math.min(cur, 7));
+    var full = v * 64 + v % 61, out = '';
+    for (var i = 0; i < 8; i++) { out = B32[full % 32] + out; full = Math.floor(full / 32); }
+    return out;
   }
+  function readShort(code) {
+    var full = 0;
+    for (var i = 0; i < 8; i++) {
+      var x = B32.indexOf(code[i]);
+      if (x < 0) throw new Error('znak');
+      full = full * 32 + x;
+    }
+    var v = Math.floor(full / 64);
+    if (full % 64 !== v % 61) throw new Error('kontrola');
+    var cur = v % 8; v = Math.floor(v / 8);
+    var pen = v % 128; v = Math.floor(v / 128);
+    var k = v % 8; v = Math.floor(v / 8);
+    var d = v % 8; v = Math.floor(v / 8);
+    var r = v % 2, seed = Math.floor(v / 2);
+    if (d > chapters.length || (d === chapters.length && (k || cur))) throw new Error('rozsah');
+    var res = { done: {}, score: {}, answers: {}, seed: seed, role: r ? 'utocnik' : 'obrance' }, keys = [];
+    for (var ci = 0; ci <= d && ci < chapters.length; ci++) {
+      var c = chapters[ci], ps = pointedSteps(c);
+      if (ci < d) res.done[c.id] = true;
+      var n = ci < d ? ps.length : k;
+      if (n > ps.length) throw new Error('rozsah');
+      for (var j = 0; j < n; j++) keys.push([c.id + ':' + ps[j], c.steps[ps[j]].points]);
+      if (ci === d && cur) { if (k >= ps.length) throw new Error('rozsah'); res.answers[c.id + ':' + ps[k]] = { h: cur }; }
+    }
+    // ztracené body rozdělíme od začátku (nejvýš na polovinu každého úkolu, stejně jako u nápověd)
+    keys.forEach(function (kp) { var cut = Math.min(pen, kp[1] - Math.ceil(kp[1] / 2)); res.score[kp[0]] = kp[1] - cut; pen -= cut; });
+    if (pen) throw new Error('rozsah');
+    return res;
+  }
+  // Text od uživatele na kód: velká písmena, bez mezer a pomlček, záměny O→0 a I/L→1.
+  function normShort(text) { return String(text).toUpperCase().replace(/[\s-]+/g, '').replace(/O/g, '0').replace(/[IL]/g, '1'); }
+  function prettyCode(c) { return c.slice(0, 4) + '-' + c.slice(4); }
+
+  function packProgress() { return Promise.resolve(shortCode()); }
   function codeFrom(text) {
     text = String(text || '').trim();
     var i = text.indexOf('#postup-');
@@ -683,7 +768,9 @@
     return text.replace(/\s+/g, '');
   }
   function unpackProgress(text) {
-    var code = codeFrom(text);
+    var code = codeFrom(text), sc = normShort(code);
+    if (/^[0-9A-Z]{8}$/.test(sc)) return Promise.resolve().then(function () { return readShort(sc); });
+    // starší dlouhé kódy (verze 1–7) pořád fungují
     return Promise.resolve().then(function () {
       if (!/^[zp][A-Za-z0-9_-]+$/.test(code)) throw new Error('format');
       var bytes = unb64u(code.slice(1));
@@ -731,48 +818,56 @@
     return out;
   }
   function sumScore(sc) { var t = 0; for (var k in sc) t += sc[k]; return t; }
-  function copyText(ta, btn) {
-    function done() { btn.textContent = '✅ Zkopírováno'; setTimeout(function () { btn.textContent = '📋 Kopírovat kód'; }, 2000); }
-    function fallback() { ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Označ kód a zkopíruj ho ručně.'); } }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, fallback);
+  function copyText(el, btn) {
+    var text = el.value !== undefined ? el.value : el.textContent;
+    function done() { btn.textContent = '✅ Zkopírováno'; setTimeout(function () { btn.textContent = '📋 Kopírovat'; }, 2000); }
+    function fallback() {
+      try { var r = document.createRange(); r.selectNodeContents(el); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand('copy'); done(); }
+      catch (e) { toast('Označ kód a zkopíruj ho ručně.'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
     else fallback();
   }
 
   function showTransfer() {
-    var doneCount = Object.keys(state.done).length;
-    root.innerHTML = topbar(true) +
+    var doneCount = Object.keys(state.done).length, has = total() > 0 || doneCount > 0;
+    var back = lastPlace && lastPlace !== '#prenos' ? lastPlace : '#';
+    root.innerHTML = topbar(true, back) +
       '<section class="card"><h1>📲 Pokračuj na jiném zařízení</h1>' +
-      '<p>Tvůj postup: <b>⭐ ' + total() + '</b> bodů, splněno <b>' + doneCount + ' z ' + chapters.length + '</b> kapitol. Ukládá se jen v tomhle prohlížeči. Takhle si ho přeneseš jinam:</p>' +
-      '<h2>1. Naskenuj QR kód telefonem</h2><div class="qr-box">Připravuji QR kód…</div>' +
-      '<h2>2. Nebo si zkopíruj kód postupu</h2>' +
-      '<p class="small">Kód si pošli třeba e-mailem nebo do Teams a na druhém zařízení ho vlož do políčka níže.</p>' +
-      '<textarea class="code-out" readonly rows="3" aria-label="Kód postupu"></textarea>' +
-      '<button type="button" class="btn copy">📋 Kopírovat kód</button>' +
-      '<p class="small">Kód obsahuje tvoje body a odpovědi, ne tvoje jméno.</p></section>' +
-      '<section class="card"><h2>📥 Načíst postup z jiného zařízení</h2>' +
-      '<textarea class="code-in" rows="3" placeholder="Sem vlož kód postupu nebo celý odkaz" aria-label="Kód postupu k načtení"></textarea>' +
-      '<button type="button" class="btn primary load">Načíst postup</button><div class="feedback" aria-live="polite"></div></section>';
-    var qrBox = root.querySelector('.qr-box'), out = root.querySelector('.code-out');
-    packProgress().then(function (code) {
-      out.value = code;
+      (has ? '<p>Tvůj postup: <b>⭐ ' + total() + '</b> bodů, splněno <b>' + doneCount + ' z ' + chapters.length + '</b> kapitol. Ukládá se jen v tomhle prohlížeči. Na jiné zařízení si ho přeneseš kódem:</p>' +
+        '<div class="bigcode-box"><div class="bigcode mono" aria-label="Kód postupu"></div><button type="button" class="btn copy">📋 Kopírovat</button></div>' +
+        '<p class="small">Kód si opiš, vyfoť, nebo naskenuj QR kód telefonem. Na druhém zařízení otevři hru, klikni nahoře na 📲 a kód zadej. ' +
+        'Kód přenese body, kam jsi došel(a), a tvoji stranu. Rozepsané odpovědi ani jméno nepřenáší.</p>' +
+        '<div class="qr-box">Připravuji QR kód…</div>'
+        : '<p>Zatím nemáš žádné body, takže tu není co přenášet. Jestli máš kód z jiného zařízení, zadej ho níže.</p>') + '</section>' +
+      '<section class="card"><h2>📥 Mám kód z jiného zařízení</h2>' +
+      '<div class="answer-row narrow"><input class="code-in mono" maxlength="1200" placeholder="např. K7QM-2XAP" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kód postupu k načtení">' +
+      '<button type="button" class="btn primary load">Načíst</button></div><div class="feedback" aria-live="polite"></div></section>';
+    var qrBox = root.querySelector('.qr-box'), out = root.querySelector('.bigcode');
+    if (has) packProgress().then(function (code) {
+      out.textContent = prettyCode(code);
       var web = /^https?:$/.test(location.protocol);
       if (!web) {
-        qrBox.innerHTML = '<p class="callout warn">QR kód funguje, jen když je hra zveřejněná na webu (třeba na GitHub Pages). Teď je hra otevřená ze souboru, takže by ji telefon neotevřel. Použij kód níže.</p>';
+        qrBox.innerHTML = '<p class="callout warn">QR kód funguje, jen když je hra zveřejněná na webu (třeba na GitHub Pages). Teď je hra otevřená ze souboru, takže by ji telefon neotevřel. Použij kód výše.</p>';
         return;
       }
       var link = location.origin + location.pathname + '#postup-' + code;
       try {
         qrBox.innerHTML = '<div class="qr">' + QR.svg(link) + '</div><p class="small">Otevři v telefonu fotoaparát a namiř ho na kód. Otevře se hra a nabídne ti načtení postupu.</p>';
       } catch (e) {
-        qrBox.innerHTML = '<p class="callout warn">Postup je na QR kód moc velký. Použij kód níže.</p>';
+        qrBox.innerHTML = '';
       }
     });
-    root.querySelector('.copy').addEventListener('click', function () { copyText(out, this); });
-    root.querySelector('.load').addEventListener('click', function () {
-      var v = root.querySelector('.code-in').value;
-      if (!v.trim()) return setFb(root.querySelector('.feedback'), false, 'Nejdřív vlož kód.');
+    var cp = root.querySelector('.copy');
+    if (cp) cp.addEventListener('click', function () { copyText(out, cp); });
+    var inp = root.querySelector('.code-in');
+    function go() {
+      var v = inp.value;
+      if (!v.trim()) return setFb(root.querySelector('.feedback'), false, 'Nejdřív zadej kód.');
       showImport(v);
-    });
+    }
+    root.querySelector('.load').addEventListener('click', go);
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
     window.scrollTo(0, 0);
   }
 
@@ -788,11 +883,13 @@
       card.querySelector('.ok').addEventListener('click', function () {
         state.done = p.done; state.score = p.score; state.answers = p.answers; if (p.seed !== null) state.seed = p.seed; if (p.role) state.role = p.role; save();
         briefSeen = {};
-        if (location.hash === '' || location.hash === '#') route(); else location.hash = '#';
+        // bez jména se hra nejdřív zeptá na jméno, jinak rovnou pokračuje tam, kde hráč skončil
+        var to = state.name ? (resumeHash() || '#') : '#';
+        if (location.hash === to || (to === '#' && location.hash === '')) route(); else location.hash = to;
         toast('Postup načten: ⭐ ' + pts);
       });
     }).catch(function () {
-      root.querySelector('.card').innerHTML = '<h1>📥 Načíst postup</h1><p class="callout warn">Kód se nepodařilo přečíst. Zkontroluj, že je zkopírovaný celý.</p>' +
+      root.querySelector('.card').innerHTML = '<h1>📥 Načíst postup</h1><p class="callout warn">Kód se nepodařilo přečíst. Zkontroluj, že máš všech 8 znaků a žádný není přepsaný (třeba 8 a B nebo 5 a S).</p>' +
         '<div class="btn-row"><button type="button" class="btn primary retry">Zkusit znovu</button><a class="btn secondary" href="#">Mapa akademie</a></div>';
       root.querySelector('.retry').addEventListener('click', function () {
         if (location.hash === '#prenos') showTransfer(); else location.hash = '#prenos';
@@ -813,7 +910,7 @@
       '<p class="d-score">Získané body: ⭐ ' + total() + ' z ' + maxTotal() + '</p>' +
       '<p class="d-date">' + d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear() + '</p></div></div>' +
       '<div class="btn-row no-print"><button type="button" class="btn primary print">🖨️ Vytisknout / uložit PDF</button><a class="btn secondary" href="#">Mapa akademie</a></div>' +
-      '<p class="small center no-print">Když se tisk neotevře, otevři hru přímo v prohlížeči. Na sdíleném počítači potom na mapě dole klikni na „Smazat můj postup“.</p>';
+      '<p class="small center no-print">Když se tisk neotevře, otevři hru přímo v prohlížeči. Na sdíleném počítači potom nahoře klikni na 🗑️ a postup smaž.</p>';
     var inp = root.querySelector('.dname'), nm = root.querySelector('.d-name');
     inp.value = state.name;
     inp.setAttribute('aria-label', 'Jméno a příjmení na diplomu');
@@ -825,6 +922,7 @@
     window.scrollTo(0, 0);
   }
 
+  var lastPlace = '#';
   function route() {
     clearTimers();
     document.body.classList.toggle('role-utocnik', state.role === 'utocnik');
@@ -837,7 +935,8 @@
       return showImport(code);
     }
     var h = location.hash.replace(/^#\/?/, '').split(/[-\/]/);
-    if (h[0] === 'role' || !state.role || !state.name) return showRole();
+    if (h[0] !== 'prenos') lastPlace = location.hash || '#';
+    if (h[0] === 'role' || (h[0] !== 'prenos' && (!state.role || !state.name))) return showRole();
     var idx = function (id) { for (var i = 0; i < chapters.length; i++) if (chapters[i].id === id) return i; return -1; };
     if (h[0] === 'k') {
       var ci = idx(h[1]), si = parseInt(h[2], 10) || 0;
@@ -899,6 +998,11 @@
     register: function (ch) { chapters.push(ch); },
     start: function () {
       root = document.getElementById('app');
+      root.addEventListener('click', function (e) {
+        var t = e.target.closest && e.target.closest('.tool-anim, .tool-del');
+        if (!t) return;
+        if (t.classList.contains('tool-anim')) toggleAnim(t); else confirmDelete(t);
+      });
       watchTypo(root);
       startRain();
       window.addEventListener('hashchange', route);

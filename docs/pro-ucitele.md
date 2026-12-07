@@ -6,14 +6,17 @@ Výuková hra do informatiky pro 8. a 9. třídu ZŠ. Běží v prohlížeči na
 
 - Otevři `index.html` v prohlížeči (stačí dvojklik, internet není potřeba), nebo hru nahraj na libovolný web (např. GitHub Pages).
 - **Režim pro učitele:** přidej k adrese `?ucitel` (např. `index.html?ucitel`). Všechny kapitoly budou odemčené, takže můžeš ukazovat libovolnou část.
-- Postup a body se ukládají v prohlížeči žáka (localStorage, ne cookies). Každé zařízení a každý prohlížeč má svůj postup. Na sdíleném počítači je možné postup smazat tlačítkem „Smazat můj postup“ dole na mapě.
-- **Pokračování na jiném zařízení:** na mapě je tlačítko „📲 Pokračovat na jiném zařízení“. Hra ukáže QR kód a textový kód postupu. QR kód stačí naskenovat telefonem, hra se otevře a nabídne načtení postupu. Kód jde také zkopírovat a vložit na jiném zařízení. Kód obsahuje body, splněné kapitoly a odpovědi, ne jméno žáka. Body v kódu hra ověří (nejde si jimi přidat víc, než daný úkol dává).
+- Postup a body se ukládají v prohlížeči žáka (localStorage, ne cookies). Každé zařízení a každý prohlížeč má svůj postup. Na sdíleném počítači je možné postup smazat ikonou 🗑️ v horní liště (hra se zeptá, jestli opravdu).
+- **Horní lišta:** na každé obrazovce jsou ikony 📲 (pokračovat na jiném zařízení), ✨ (vypnout a zapnout animace) a 🗑️ (smazat postup) a vedle nich body.
+- **Pokračování na jiném zařízení:** po kliknutí na 📲 hra ukáže krátký kód postupu (8 znaků, např. `K7QM-2XAP`) a QR kód. Kód si žák opíše nebo vyfotí, na druhém zařízení klikne na 📲 a kód zadá (na úvodní obrazovce je k tomu i odkaz „Zadej kód postupu“). QR kód stačí naskenovat telefonem. Malá a velká písmena, mezery a pomlčky nevadí, záměny O/0 a I/L/1 hra opraví a kód má kontrolní součet, takže překlep pozná.
+- Kód přenese body, kam žák došel (včetně nápověd v rozdělaném úkolu), stranu a zadání. Rozepsané odpovědi ani jméno nepřenáší: na novém zařízení se hra zeptá na jméno a tlačítkem „▶ Pokračovat, kde jsem skončil(a)“ vrátí žáka k prvnímu nesplněnému úkolu. Hotové kroky zůstanou splněné, jen v nich nebudou vidět vyplněné odpovědi. Kód se nedá upravit tak, aby přidal body navíc.
+- Starší dlouhé kódy (z verzí 1–7) se dají pořád načíst. Žákům, kteří začali hrát před verzí 8, se po přenosu může změnit zadání ve zbylých úkolech (čísla a zprávy), body zůstanou.
 - QR kód funguje, jen když je hra zveřejněná na webu (např. GitHub Pages). U hry otevřené ze souboru hra místo QR kódu ukáže upozornění a zbude textový kód.
 
 ## Jméno a příběh
 
 - Na úvodní obrazovce žák napíše křestní jméno a vybere stranu. Hra ho pak oslovuje (běžná česká jména skloňuje do 5. pádu, ostatní nechává beze změny) a jméno předvyplní na diplom. Příjmení žák doplní až na diplomu a nikam se neukládá. Křestní jméno zůstává jen v prohlížeči žáka a do kódu postupu se nepřenáší, takže na jiném zařízení se hra na jméno zeptá znovu.
-- Animace (padající kód v pozadí, vypisování zpráv) jdou vypnout odkazem „Vypnout animace“ dole na mapě. Vypnou se i samy, když je v systému zapnuté omezení pohybu.
+- Animace (padající kód v pozadí, vypisování zpráv) jdou vypnout ikonou ✨ v horní liště. Vypnou se i samy, když je v systému zapnuté omezení pohybu.
 - Každá kapitola začíná **příchozí zprávou**, která se vypisuje jako v terminálu. Obránci dostávají zprávy od ředitelky a výsměšné vzkazy od Spectera. Útočníci dostávají zachycené e-maily a varování, že je správce sítě začíná hledat. Kliknutím se zpráva vypíše celá hned.
 - Nahoře je **ukazatel souboje** („Škola v bezpečí“, nebo „Průnik do školy“). Za každou splněnou kapitolu přibude 1/6.
 - Tři úkoly na prolomení mají **odpočet**: Caesar (2 min), útok na školní server (10 min) a rovnice se šumem (3 min). Když čas vyprší, příběh přitvrdí, ale body se neztrácejí a úkol jde dokončit. Kdo to stihne, uvidí svůj čas.
@@ -46,7 +49,7 @@ Každý úkol dává body (celkem 215). Nápověda stojí 3 body (úkol ale dá 
 
 ## Každý žák má jiné zadání
 
-Aby žáci nemohli opisovat, dostane každý vlastní zprávy, čísla a klíče. Zadání se vygeneruje při prvním spuštění hry a zůstává stejné, když se žák vrací ke krokům nebo přenese postup na jiné zařízení. Po „Smazat můj postup“ dostane žák nové zadání.
+Aby žáci nemohli opisovat, dostane každý vlastní zprávy, čísla a klíče. Zadání se vygeneruje při prvním spuštění hry a zůstává stejné, když se žák vrací ke krokům nebo přenese postup na jiné zařízení. Po smazání postupu (🗑️) dostane žák nové zadání.
 
 Liší se:
 - **Kapitola 1:** slovo a klíč k zašifrování, zpráva a klíč k rozšifrování, zpráva s neznámým klíčem.
