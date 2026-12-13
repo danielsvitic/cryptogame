@@ -589,7 +589,7 @@
       '<p>Týmy otevřou vánoční misi, zadají tenhle kód a pak se tu objeví. Nebo načtou QR kód. Ten otevře misi s už vyplněným kódem.</p>' +
       '<p class="small mono dash-link"></p><p class="dash-status small" aria-live="polite">⏳ Připojuji se…</p></div>' + qr + '</section>' +
       '<section class="card"><div class="dash-sum"></div><div class="table-wrap"><table class="dash"><thead><tr><th>#</th><th>Tým</th><th>Strana</th><th>Zámky</th><th>Čas</th><th>💡</th><th>Hlášeno</th></tr></thead><tbody></tbody></table></div>' +
-      '<p class="small">Čas běží od chvíle, kdy tým začal, a zahrnuje minuty navíc za nápovědy. Pořadí: nejdřív hotové týmy podle času, pak podle počtu zámků.</p>' +
+      '<p class="small"><span class="lks ok">✓</span> otevřený zámek · <span class="lks cur">3</span> zámek, na kterém tým právě je · <span class="lks">4</span> zatím zavřený</p><p class="small">Čas běží od chvíle, kdy tým začal, a zahrnuje minuty navíc za nápovědy. Pořadí: nejdřív hotové týmy podle času, pak podle počtu zámků.</p>' +
       '<div class="btn-row"><button type="button" class="btn secondary newcode">Nový kód (další hodina)</button></div></section>' +
       '<p class="small center">Hlášení jdou přes veřejnou službu ntfy.sh. Obsahují jen název týmu, stranu, zámek, čas a počet nápověd. Kdo zná kód, může je číst.</p>';
     root.querySelector('.dash-link').textContent = link;
@@ -607,7 +607,7 @@
       root.querySelector('.dash-sum').innerHTML = list.length ? 'Týmů: <b>' + list.length + '</b> · hotovo: <b>' + list.filter(function (t) { return t.end; }).length + '</b>' : '<p class="muted">Zatím se nepřihlásil žádný tým.</p>';
       tbody.innerHTML = list.map(function (t, i) {
         var locks = '';
-        for (var k = 1; k <= LOCKS; k++) locks += k < t.lock ? '🔓' : '🔒';
+        for (var k = 1; k <= LOCKS; k++) locks += k < t.lock ? '<span class="lks ok" title="zámek ' + k + ' otevřený">✓</span>' : '<span class="lks' + (k === t.lock ? ' cur' : '') + '" title="zámek ' + k + (k === t.lock ? ' – tady tým je' : ' zavřený') + '">' + k + '</span>';
         var tt = timeOf(t), ago = Math.max(0, Math.round((now() - t.time) / 60));
         return '<tr class="' + (t.end ? 'fin' : '') + (tt > LIMIT ? ' late' : '') + '"><td>' + (i + 1) + '.</td><td class="tn">' + esc(t.team) + '</td><td>' + (t.role === 'utocnik' ? '🕶️' : '🛡️') + '</td>' +
           '<td class="lk" title="' + (t.end ? 'hotovo' : 'u zámku ' + t.lock) + '">' + locks + (t.end ? ' 🏆' : '') + '</td><td class="mono">' + fmt(tt) + '</td><td>' + t.hints + '</td>' +

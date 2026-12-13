@@ -501,3 +501,9 @@ table.dash { width: 100%; border-collapse: collapse; font-size: 1.05rem; }
 .dash-sum { margin-bottom: 6px; }
 @media (max-width: 560px) { .tree { font-size: 4rem; } .tape { font-size: 1.15rem; } .dash th, .dash td { padding: 6px 3px; font-size: .9rem; } }
 @media print { body.xmas { background: #fff; } }
+.dash td.lk { white-space: nowrap; }
+.lks { display: inline-block; width: 1.7em; height: 1.7em; line-height: 1.6em; margin-right: 3px; text-align: center; border-radius: 6px; font-family: var(--mono); font-weight: 700; font-size: .95rem;
+  color: #78716c; background: rgba(120, 113, 108, .12); border: 1px solid #44403c; }
+.lks.ok { color: #052e16; background: #4ade80; border-color: #4ade80; }
+.lks.cur { color: #facc15; border: 2px solid #facc15; background: rgba(250, 204, 21, .12); }
+@media (max-width: 560px) { .lks { width: 1.45em; height: 1.45em; line-height: 1.35em; margin-right: 2px; font-size: .8rem; } }
