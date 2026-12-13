@@ -22,3 +22,4 @@ Podklady z předchozího rozhovoru na claude.ai (stav k 6. 12. 2026) jsou v `CON
 - Každá kapitola: nejdřív se učí (learn), pak prolamuje (task/break/quiz).
 - Po změně souborů zvyšte číslo verze: `?v=` u všech odkazů v `index.html` a `VERSION` v `js/app.js` (jinak prohlížeče mohou načítat staré soubory z mezipaměti).
 - Po změně hru projděte v Playwrightu na počítači i na mobilu a hlídejte chyby v konzoli. Řešení úkolů jsou v `docs/pro-ucitele.md`, při změně je aktualizujte.
+- Vánoční mise (`js/vanoce.js`, adresy `#vanoce…`) je samostatná úniková hra pro týmy registrovaná přes `Akademie.route`. Má vlastní úložiště (`sifrovaci-akademie-vanoce`) a s akademií nesdílí body, jméno ani stranu. Živý přehled pro učitele (`#vanoce-prehled`) dostává hlášení týmů přes ntfy.sh (téma `sifrovaci-akademie-vanoce-<kód>`). Hlášení posílejte jen jako celý stav týmu a nikdy v něm neposílejte osobní údaje.

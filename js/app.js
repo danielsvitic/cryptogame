@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '8';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
+  var VERSION = '9';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
   var STORE = 'sifrovaci-akademie-v1';
   // Dvě strany: stejné šifry a úkoly, jiný příběh. Část třídy útočí, část brání.
   var ROLES = {
@@ -156,11 +156,15 @@
   function memo() {
     if (!curStep) return { get: function () {}, set: function () {} };
     var key = curStep.key, id = curStep.n++;
+    // samostatné hry (vánoční mise) si odpovědi ukládají do vlastního úložiště
+    var store = curStep.store || state.answers, persist = curStep.save || save;
     return {
-      get: function () { var a = state.answers[key]; return a ? a[id] : undefined; },
-      set: function (v) { (state.answers[key] = state.answers[key] || {})[id] = v; save(); }
+      get: function () { var a = store[key]; return a ? a[id] : undefined; },
+      set: function (v) { (store[key] = store[key] || {})[id] = v; persist(); }
     };
   }
+  // Začne nový „krok“ pro u.memo(): klíč a volitelně vlastní úložiště odpovědí s funkcí pro uložení.
+  function scope(key, store, saveFn) { curStep = { key: key, n: 0, store: store, save: saveFn }; }
 
   /* ---------- komponenty ---------- */
 
@@ -474,7 +478,7 @@
       '<div class="progress-line"><span style="width:' + Math.round(100 * total() / Math.max(1, maxTotal())) + '%"></span></div>' +
       '<div class="progress-text">⭐ ' + total() + ' z ' + maxTotal() + ' bodů</div>' +
       (total() > 0 && resumeHash() ? '<a class="btn primary resume" href="' + resumeHash() + '">▶ Pokračovat, kde jsem skončil(a)</a>' : '') + '</header>' +
-      '<div class="chapters">';
+      xmasBanner() + '<div class="chapters">';
     chapters.forEach(function (c, i) {
       var open = unlocked(i), done = state.done[c.id];
       html += '<a class="ch-card' + (open ? '' : ' locked') + (done ? ' done' : '') + '" href="' + (open ? '#k-' + c.id + '-0' : '#') + '"' + (open ? '' : ' aria-disabled="true"') + '>' +
@@ -558,7 +562,7 @@
       '<div class="answer-row narrow"><input class="pname" maxlength="40" placeholder="Křestní jméno" autocomplete="given-name" aria-label="Křestní jméno"></div>' +
       '<p class="small">Stačí křestní jméno, hra tě jím bude oslovovat. Zůstane jen v tomhle prohlížeči. Příjmení doplníš až na diplomu.</p><div class="feedback" aria-live="polite"></div></section>' +
       '<h2 class="center">2. Na čí straně budeš?</h2>' +
-      '<div class="roles">' +
+      xmasBanner() + '<div class="roles">' +
       card('obrance', 'Obránce: zachraň školu', 'Útočník s přezdívkou Specter napadl školní server. Prolomíš jeho šifru, získáš data zpátky a připravíš školu na budoucnost.') +
       card('utocnik', 'Útočník: prolom zabezpečení školy', 'Najdeš slabiny ve školním zabezpečení, prolomíš heslo ke školnímu serveru a zjistíš, kde je škola nejzranitelnější.') +
       '</div><p class="small center">Obě strany se naučí stejné šifry, liší se příběhem. Stranu můžeš později změnit, body zůstanou.</p>' +
@@ -869,7 +873,14 @@
     window.scrollTo(0, 0);
   }
 
-  var lastPlace = '#';
+  var lastPlace = '#', extraRoutes = {};
+  // Vánoční banner: v prosinci a do Tří králů (v režimu pro učitele vždy).
+  function xmasBanner() {
+    var d = new Date(), on = d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+    if (!extraRoutes.vanoce || !(on || teacher)) return '';
+    return '<a class="xmas-banner" href="#vanoce"><span class="xb-icon">🎄</span><span><b>Vánoční mise: Tajný Ježíšek v ohrožení</b>' +
+      '<span class="xb-sub">Bonusová úniková hra pro týmy. Nepotřebuješ mít nic splněného.</span></span><span class="xb-go">→</span></a>';
+  }
   function route() {
     clearTimers();
     document.body.classList.toggle('role-utocnik', state.role === 'utocnik');
@@ -882,6 +893,9 @@
       return showImport(code);
     }
     var h = location.hash.replace(/^#\/?/, '').split(/[-\/]/);
+    document.body.classList.toggle('xmas', !!extraRoutes[h[0]] && h[0] === 'vanoce');
+    // samostatné hry (např. vánoční mise) nepotřebují jméno, stranu ani splněnou akademii
+    if (extraRoutes[h[0]]) { curStep = null; return extraRoutes[h[0]](h.slice(1), root); }
     if (h[0] !== 'prenos') lastPlace = location.hash || '#';
     if (h[0] === 'role' || (h[0] !== 'prenos' && (!state.role || !state.name))) return showRole();
     var idx = function (id) { for (var i = 0; i < chapters.length; i++) if (chapters[i].id === id) return i; return -1; };
@@ -915,18 +929,35 @@
     if (!cx) return;
     cv.id = 'rain'; cv.setAttribute('aria-hidden', 'true');
     document.body.insertBefore(cv, document.body.firstChild);
-    var CH = '0123456789ABCDEF+=#*<>%', size = 16, cols = [], w = 0, h = 0, last = 0;
+    var CH = '0123456789ABCDEF+=#*<>%', size = 16, cols = [], w = 0, h = 0, last = 0, flakes = [], wasSnow = false;
     function resize() {
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth; h = window.innerHeight;
       cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cols = [];
       for (var i = 0; i < Math.ceil(w / size); i++) cols.push({ y: Math.random() * -h, v: .4 + Math.random() * .8 });
+      flakes = [];
+      for (i = 0; i < Math.min(140, Math.round(w * h / 9000)); i++) flakes.push({ x: Math.random() * w, y: Math.random() * h, r: .8 + Math.random() * 2.2, v: .3 + Math.random() * .9, p: Math.random() * 6.28 });
+    }
+    // Vánoční mise: místo padajícího kódu jemně sněží.
+    function snow(t) {
+      cx.clearRect(0, 0, w, h);
+      cx.fillStyle = '#ffffff';
+      flakes.forEach(function (f) {
+        f.y += f.v * 1.6; f.x += Math.sin(t / 1400 + f.p) * .5;
+        if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
+        cx.globalAlpha = .35 + f.r / 5;
+        cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.283); cx.fill();
+      });
+      cx.globalAlpha = 1;
     }
     function frame(t) {
       requestAnimationFrame(frame);
       if (document.hidden || t - last < 60 || animOff()) return;  // asi 16 snímků za sekundu stačí
       last = t;
+      var isSnow = document.body.classList.contains('xmas');
+      if (isSnow) { wasSnow = true; return snow(t); }
+      if (wasSnow) { wasSnow = false; cx.clearRect(0, 0, w, h); }
       cx.fillStyle = 'rgba(2, 8, 5, .18)'; cx.fillRect(0, 0, w, h);
       cx.font = size + 'px ui-monospace, Menlo, Consolas, monospace';
       cols.forEach(function (c, i) {
@@ -943,6 +974,8 @@
 
   window.Akademie = {
     register: function (ch) { chapters.push(ch); },
+    // Samostatná hra na vlastní adrese (#nazev, #nazev-1 …): fn(části adresy, kořen stránky).
+    route: function (name, fn) { extraRoutes[name] = fn; },
     start: function () {
       root = document.getElementById('app');
       root.addEventListener('click', function (e) {
@@ -958,7 +991,7 @@
     u: {
       ABC: ABC, esc: esc, norm: norm, lettersOnly: lettersOnly, caesar: caesar, modpow: modpow,
       isPrime: isPrime, shuffle: shuffle, calm: calm, vokativ: vokativ, rng: rng, seed: seed, role: role, name: name, teacher: teacher, int: int, el: el, add: add, setFb: setFb,
-      answer: answer, pair: pair, memo: memo, alphabet: alphabet, modCalc: modCalc, quiz: quiz, order: order, sort: sort, slides: slides, toast: toast
+      answer: answer, pair: pair, memo: memo, scope: scope, topbar: function (back, href) { return topbar(back, href); }, clearTimers: clearTimers, timers: function () { return timers; }, alphabet: alphabet, modCalc: modCalc, quiz: quiz, order: order, sort: sort, slides: slides, toast: toast
     }
   };
 })();

@@ -102,3 +102,34 @@ Obsah kapitol 4–6 vychází ze shrnutí v [`CONTEXT.md`](../CONTEXT.md) (stav 
 ## Poznámka k § 230
 
 Hra říká, že přihlásit se do cizího účtu bez svolení je trestný čin (§ 230 trestního zákoníku). Žáci mladší 15 let trestně odpovědní nejsou, čin je ale protiprávní i u nich (řeší ho škola, rodiče, případně OSPOD a soud pro mládež). Pokud se na to žáci zeptají, stojí za to říct obojí.
+
+## Vánoční mise „Tajný Ježíšek v ohrožení“ (bonus)
+
+Samostatná úniková hra pro týmy na jednu vyučovací hodinu (40 minut). Nepotřebuje splněnou akademii, jméno ani stranu z akademie a nemění body ani diplom. V prosinci a do 6. ledna se na úvodní stránce ukáže odkaz 🎄 (v režimu `?ucitel` vždy). Přímá adresa: `…/index.html#vanoce`.
+
+**Jak ji pustit ve třídě**
+
+1. Na svém počítači (ideálně na projektoru) otevřete `…/index.html#vanoce-prehled`. Dostanete **kód hry** (6 znaků) a QR kód.
+2. Týmů může být kolik chcete, každý na svém zařízení. Tým otevře `#vanoce` (nebo načte QR, který kód rovnou vyplní), zadá kód, vymyšlený název týmu (bez jmen žáků) a vybere stranu: obránci, nebo útočníci. Úkoly jsou pro obě strany stejné, liší se jen příběh.
+3. V přehledu vidíte u každého týmu otevřené zámky, čas (včetně minut navíc za nápovědy), počet nápověd a kdy tým naposledy poslal hlášení. Pořadí: hotové týmy podle času, pak podle počtu zámků.
+4. Na další hodinu stiskněte „Nový kód“. Týmy se starým kódem se pak v přehledu neukazují.
+
+**Jak funguje přehled.** Hra nemá vlastní server. Hlášení týmů jdou přes veřejnou bezplatnou službu **ntfy.sh**. Každé hlášení obsahuje název týmu, stranu, číslo zámku, čas a počet nápověd. Kdo zná kód hry, může hlášení číst, a v teorii i podvrhnout. Proto do názvu týmu nepatří jména žáků.
+
+Omezení zatím nemám ověřená:
+- Školní síť nebo filtr může ntfy.sh blokovat. Vyzkoušejte to předem: otevřete přehled a na jiném zařízení začněte hru s kódem.
+- Služba omezuje počet požadavků z jedné IP adresy. Přesný denní limit pro anonymní použití jsem nenašel. Hra posílá jen málo zpráv: při startu, po zámku, při nápovědě a na konci, tedy asi 7–10 na tým.
+
+Když hlášení neprojde, hra funguje dál a odeslání sama zkouší znovu. V horní liště týmu se pak místo kódu ukáže „📡 ⚠️ neodesláno“.
+
+**Zámky a řešení.** Každý tým má vlastní zadání. Řešení konkrétního týmu uvidíte, když na jeho zařízení otevřete stejnou hru s `?ucitel` v adrese (pod každým zámkem se ukáže „Řešení“).
+
+| Zámek | Co se učí | Úkol |
+|---|---|---|
+| 1 Blikající stromeček | Morseovka: kódování ≠ šifrování | Hvězda blikne slovo (SNIH, DAREK, HVEZDA…), přepsat podle tabulky |
+| 2 Rozházený seznam dárků | Záměna písmen, frekvenční analýza, „známý začátek“ (crib) | Text začíná TAJNY JEZISEK. Dešifrovat a napsat, co dostane jmenovaná osoba (stačí klíčové slovo, např. „ponožky“) |
+| 3 Podvržený dopis | Otisk (hash): malá změna = jiný otisk | Spočítat otisky 4 dopisů a najít ten, kde nesedí. Druhá otázka: otisk umí spočítat kdokoli, proto je potřeba podpis |
+| 4 Pravý rozkaz | Digitální podpis (RSA pozpátku) | Pro každý rozkaz ověřit, zda podpis^e mod n = otisk. Pravý je právě jeden. Poznámka: malý klíč by šel rozložit, proto skutečné podpisy mají velké klíče (a nově postkvantové ML-DSA) |
+| 5 Trezor | Shrnutí | Roztřídit: Morseovka = kód, seznam = šifra, číslo dopisu = otisk, ověření rozkazu = podpis. Pak zadat 4 číslice ze zámků 1–4 |
+
+Nápověda přidá minutu k času týmu. Nápovědy po vyřešení zámku jsou zdarma. Na konci si tým může vytisknout vánoční certifikát s názvem týmu a časem.
