@@ -475,7 +475,9 @@
       var p = P();
       b.innerHTML = '<p>Ke každé věci z mise vyberte, co to bylo:</p>';
       var G = ['📡 Kód', '🔐 Šifra', '🧬 Otisk', '✍️ Podpis'];
+      // Rámeček na kód musí mít třídy dřív, než se obnoví třídění (onDone se pak zavolá hned při vykreslení).
       var codeBox = document.createElement('div');
+      codeBox.className = 'vault hidden'; codeBox.innerHTML = '<h3>🔐 Kód trezoru</h3>';
       u.sort(b, {
         groups: G,
         items: [
@@ -487,7 +489,8 @@
         onDone: function () { codeBox.classList.remove('hidden'); },
         onWrong: miss
       });
-      codeBox.className = 'vault hidden'; codeBox.innerHTML = '<h3>🔐 Kód trezoru</h3>'; b.appendChild(codeBox);
+      b.appendChild(codeBox);
+      if (b.querySelectorAll('.sort-card.solved').length === 4) codeBox.classList.remove('hidden');
       u.answer(codeBox, {
         label: 'Čtyřmístný kód:', numeric: true, placeholder: '????',
         check: function (v) { return v.replace(/\D/g, '') === p.digits.join('') || 'Trezor zabzučel a zůstal zavřený. Zkontrolujte pořadí číslic.'; },

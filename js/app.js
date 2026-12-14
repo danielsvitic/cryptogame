@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '11';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
+  var VERSION = '12';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
   var STORE = 'sifrovaci-akademie-v1';
   // Dvě strany: stejné šifry a úkoly, jiný příběh. Část třídy útočí, část brání.
   var ROLES = {
