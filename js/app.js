@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '10';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
+  var VERSION = '11';  // při změně zvyšte i ?v= v index.html, aby prohlížeče nenačítaly staré soubory
   var STORE = 'sifrovaci-akademie-v1';
   // Dvě strany: stejné šifry a úkoly, jiný příběh. Část třídy útočí, část brání.
   var ROLES = {
@@ -194,6 +194,7 @@
         if (o.onOk) o.onOk(v, !!restored);
       } else {
         setFb(fb, false, typeof r === 'string' ? r : 'To není ono, zkus to znovu.');
+        if (!restored && o.onWrong) o.onWrong(v);
       }
     }
     btn.addEventListener('click', function () { run(false); });
@@ -265,8 +266,8 @@
     return { el: w, set: function (a, b, n) { if (a != null) ia.value = a; if (b != null) ib.value = b; if (n != null) inn.value = n; upd(); } };
   }
 
-  // Kvíz s výběrem odpovědi. Hotovo, když jsou všechny otázky správně.
-  function quiz(container, questions, onDone) {
+  // Kvíz s výběrem odpovědi. Hotovo, když jsou všechny otázky správně. onWrong (nepovinné) se zavolá po každé nové špatné volbě.
+  function quiz(container, questions, onDone, onWrong) {
     var right = 0, m = memo(), mem = m.get();
     if (!mem || typeof mem !== 'object') mem = {};
     questions.forEach(function (q, qi) {
@@ -295,7 +296,7 @@
         } else {
           b.classList.add('wrong'); b.disabled = true;
           setFb(fb, false, o.why || 'To není ono.');
-          if (!restored) { qm.w.push(i); mem[qi] = qm; m.set(mem); }
+          if (!restored) { qm.w.push(i); mem[qi] = qm; m.set(mem); if (onWrong) onWrong(); }
         }
       }
       (qm.w || []).forEach(function (i) { pick(i, true); });
@@ -362,7 +363,7 @@
         } else {
           b.classList.add('wrong'); b.disabled = true;
           setFb(fb, false, it.wrong || 'Zkus to ještě promyslet.');
-          if (!restored) { cm.w.push(gi); mem[ii] = cm; m.set(mem); }
+          if (!restored) { cm.w.push(gi); mem[ii] = cm; m.set(mem); if (o.onWrong) o.onWrong(); }
         }
       }
       (cm.w || []).forEach(function (gi) { pick(gi, true); });

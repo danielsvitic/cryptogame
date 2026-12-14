@@ -10,6 +10,9 @@
   var STORE = 'sifrovaci-akademie-vanoce';
   var LIMIT = 40 * 60;        // odpočet v sekundách
   var HINT_PENALTY = 60;      // nápověda = minuta navíc
+  var WRONG_PENALTY = 30;     // špatná odpověď u výběru (zámky 3–5) = 30 sekund navíc
+  var WRONG_LOCKS = { 3: 1, 4: 1, 5: 1 };
+  var miss = function () { /* nastaví showLock */ };
   var LOCKS = 5;
 
   /* ---------- uložení hry ---------- */
@@ -22,6 +25,7 @@
     g.hints = g.hints && typeof g.hints === 'object' ? g.hints : {};
     g.lock = Math.max(1, Math.min(LOCKS + 1, g.lock | 0 || 1));
     g.pen = g.pen | 0;
+    g.wrong = g.wrong | 0;
     g.role = g.role === 'utocnik' ? 'utocnik' : 'obrance';
     g.team = String(g.team || 'Tým').slice(0, 30);
     g.id = /^[a-z0-9]{4,16}$/.test(g.id) ? g.id : g.seed.toString(36);
@@ -50,7 +54,7 @@
   function report() { if (!game || !game.code) return; game.unsent = true; game.rev = (game.rev | 0) + 1; save(); flush(); }
   function flush() {
     if (!game || !game.code || !game.unsent || net.busy || !window.fetch) return;
-    var g = game, rev = g.rev, body = JSON.stringify({ app: 'sa-vanoce', v: 1, id: g.id, team: g.team, role: g.role, lock: g.lock, pen: g.pen, hints: totalHints(), el: elapsed(), end: !!g.end });
+    var g = game, rev = g.rev, body = JSON.stringify({ app: 'sa-vanoce', v: 1, id: g.id, team: g.team, role: g.role, lock: g.lock, pen: g.pen, hints: totalHints(), wrong: g.wrong, el: elapsed(), end: !!g.end });
     net.busy = true;
     fetch(NTFY + topic(g.code), { method: 'POST', body: body }).then(function (r) {
       net.busy = false; net.ok = r.ok;
@@ -230,7 +234,7 @@
     html += '<section class="card"><h2>Jak se hraje</h2><ul class="ticks">' +
       '<li>👥 Hraje se v týmech (kolik týmů chcete). Každý tým hraje na svém počítači, tabletu nebo telefonu. Z akademie nemusíte mít nic splněného.</li>' +
       '<li>🔒 Čeká vás 5 zámků. Každý vás naučí nový trik z kryptografie a dá vám jednu číslici kódu trezoru.</li>' +
-      '<li>⏱️ Máte 40 minut. Každá nápověda stojí minutu navíc.</li>' +
+      '<li>⏱️ Máte 40 minut. Každá nápověda stojí minutu navíc. U zámků 3 až 5 přidá každá špatná odpověď 30 sekund, takže nehádejte.</li>' +
       '<li>🏆 Na konci uvidíte svůj čas a můžete si vytisknout vánoční certifikát.</li></ul>' +
       '<p class="small teacher-link">👩‍🏫 Pro vyučující: <a href="#vanoce-prehled">živý přehled týmů a kód hry</a></p></section>';
     root.innerHTML = html;
@@ -417,7 +421,7 @@
             { t: 'Ne, otisk se nedá spočítat bez tajného klíče.', why: 'Ale dá. Otiskovač nahoře jste si sami vyzkoušeli a žádný klíč jste nepotřebovali.' },
             { t: 'Ne, otisk se po uložení nedá změnit.', why: 'Kdo se dostane do systému, může přepsat i uložený otisk. Proto samotný otisk nestačí.' }
           ] }
-      ], done);
+      ], done, miss);
     }
   };
 
@@ -455,7 +459,7 @@
       ], function () {
         add(b, '<div class="callout warn">⚠️ Háček: Ježíškův klíč je malý (n = ' + p.n + '). Kdo by n rozložil na ' + p.pq[0] + ' × ' + p.pq[1] + ' jako v kapitole o RSA, spočítal by soukromý klíč a podpis zfalšoval. Skutečné podpisy proto používají obrovské klíče a nově i postkvantové podpisy (např. ML-DSA).</div>');
         done();
-      });
+      }, miss);
     }
   };
 
@@ -480,13 +484,15 @@
           { name: '✉️ Číslo, které prozradí změnu dopisu', group: 2, why: 'Otisk: změna jediného písmena změní celé číslo.' },
           { name: '📜 Ověření rozkazu veřejným klíčem', group: 3, why: 'Podpis: vyrobit ho umí jen majitel soukromého klíče.' }
         ],
-        onDone: function () { codeBox.classList.remove('hidden'); }
+        onDone: function () { codeBox.classList.remove('hidden'); },
+        onWrong: miss
       });
       codeBox.className = 'vault hidden'; codeBox.innerHTML = '<h3>🔐 Kód trezoru</h3>'; b.appendChild(codeBox);
       u.answer(codeBox, {
         label: 'Čtyřmístný kód:', numeric: true, placeholder: '????',
         check: function (v) { return v.replace(/\D/g, '') === p.digits.join('') || 'Trezor zabzučel a zůstal zavřený. Zkontrolujte pořadí číslic.'; },
         success: '🎉 Cvak! Trezor je otevřený.',
+        onWrong: miss,
         onOk: function () { done(); }
       });
     }
@@ -498,7 +504,9 @@
     var L = LOCK[n], hintList = L.hints(), used = game.hints[n] | 0, solved = n < game.lock;
     root.innerHTML = bar() + keychain() +
       '<section class="card step xlock"><div class="kind kind-break">🔒 Zámek ' + n + ' z ' + LOCKS + '</div><h1>' + L.title + '</h1>' +
-      '<div class="story">' + L.story() + '</div><div class="step-body"></div><div class="hints"></div></section>' +
+      '<div class="story">' + L.story() + '</div>' +
+      (WRONG_LOCKS[n] ? '<p class="penalty-note">⚠️ <b>Pozor:</b> každá špatná odpověď v tomto zámku přidá k vašemu času <b>30 sekund</b>. Než kliknete, ověřte si to.</p>' : '') +
+      '<div class="step-body"></div><div class="hints"></div></section>' +
       '<div class="after"></div>';
     var hb = root.querySelector('.hints');
     if (u.teacher) add(hb, '<p class="solution"></p>').innerHTML = '👩‍🏫 <b>Řešení:</b> ' + L.solution();
@@ -518,6 +526,12 @@
         if (!solved) u.toast('+1 minuta');
       });
     }
+    miss = function () {
+      if (!WRONG_LOCKS[n] || solved || game.end) return;
+      game.pen += WRONG_PENALTY; game.wrong++; save(); report();
+      var c = root.querySelector('.xclock'); if (c) c.textContent = clockText();
+      u.toast('❌ +30 s');
+    };
     var after = root.querySelector('.after');
     function finish(restored) {
       solved = true;
@@ -553,7 +567,7 @@
       : 'Prolomili jste Specterovu šifru, odhalili podvržený dopis, našli pravý rozkaz a otevřeli trezor. Rozdávání dárků může začít!';
     root.innerHTML = '<div class="topbar no-print"><a class="link back" href="#vanoce">← Mise</a></div>' +
       '<section class="card center no-print"><div class="big-icon">🏆</div><h1>' + head + '</h1><p class="lead">' + text + '</p>' +
-      '<p class="xtime">Čas týmu <b>' + esc(game.team) + '</b>: <b>' + fmt(t) + '</b>' + (game.pen ? ' (z toho ' + (game.pen / 60) + ' min za nápovědy)' : '') + '</p>' +
+      '<p class="xtime">Čas týmu <b>' + esc(game.team) + '</b>: <b>' + fmt(t) + '</b>' + penText() + '</p>' +
       (inTime ? '<p>Stihli jste to v limitu 40 minut. 🎉</p>' : '<p>Limit 40 minut jste přetáhli o ' + fmt(t - LIMIT) + ', ale mise je splněná.</p>') +
       (att() ? '<p class="small">⚖️ Útočit se smí jen ve hře. Vniknout do cizího systému bez svolení je trestný čin.</p>' : '') +
       '<div class="btn-row"><button type="button" class="btn primary print">🖨️ Vytisknout certifikát</button><a class="btn secondary" href="#vanoce">Nová hra pro další tým</a></div></section>' +
@@ -571,12 +585,18 @@
   function loadT() { try { var t = JSON.parse(localStorage.getItem(TSTORE) || 'null'); if (t && validCode(t.code)) return t; } catch (e) { /* nic */ } return null; }
   function saveT(t) { try { localStorage.setItem(TSTORE, JSON.stringify(t)); } catch (e) { /* nic */ } }
   // Hlášení z ntfy.sh je cizí vstup: bereme jen známá pole se správným typem a rozsahem.
+  function penText() {
+    var w = game.wrong * WRONG_PENALTY, h = game.pen - w, parts = [];
+    if (h > 0) parts.push(fmt(h) + ' za nápovědy');
+    if (w > 0) parts.push(fmt(w) + ' za ' + game.wrong + (game.wrong === 1 ? ' špatnou odpověď' : game.wrong < 5 ? ' špatné odpovědi' : ' špatných odpovědí'));
+    return parts.length ? ' (z toho ' + parts.join(' a ') + ')' : '';
+  }
   function readReport(m) {
     var d; try { d = JSON.parse(m.message); } catch (e) { return null; }
     if (!d || d.app !== 'sa-vanoce' || typeof d.id !== 'string' || !/^[a-z0-9]{4,16}$/.test(d.id)) return null;
     var num = function (x, lo, hi) { x = Math.floor(+x); return x >= lo && x <= hi ? x : null; };
     var r = { id: d.id, team: String(d.team || '').slice(0, 30) || '?', role: d.role === 'utocnik' ? 'utocnik' : 'obrance',
-      lock: num(d.lock, 1, LOCKS + 1), pen: num(d.pen, 0, 36000), hints: num(d.hints, 0, 99), el: num(d.el, 0, 864000), end: d.end === true, time: num(m.time, 0, 1e11) };
+      lock: num(d.lock, 1, LOCKS + 1), pen: num(d.pen, 0, 36000), hints: num(d.hints, 0, 99), wrong: num(d.wrong, 0, 999) || 0, el: num(d.el, 0, 864000), end: d.end === true, time: num(m.time, 0, 1e11) };
     return r.lock === null || r.el === null || r.time === null ? null : r;
   }
   function dashboard(root) {
@@ -588,8 +608,8 @@
       '<section class="card dash-head"><div><div class="hero-badge">👩‍🏫 ŽIVÝ PŘEHLED TÝMŮ</div><h1>Kód hry: <span class="mono big-code dash-code">' + T.code + '</span></h1>' +
       '<p>Týmy otevřou vánoční misi, zadají tenhle kód a pak se tu objeví. Nebo načtou QR kód. Ten otevře misi s už vyplněným kódem.</p>' +
       '<p class="small mono dash-link"></p><p class="dash-status small" aria-live="polite">⏳ Připojuji se…</p></div>' + qr + '</section>' +
-      '<section class="card"><div class="dash-sum"></div><div class="table-wrap"><table class="dash"><thead><tr><th>#</th><th>Tým</th><th>Strana</th><th>Zámky</th><th>Čas</th><th>💡</th><th>Hlášeno</th></tr></thead><tbody></tbody></table></div>' +
-      '<p class="small"><span class="lks ok">✓</span> otevřený zámek · <span class="lks cur">3</span> zámek, na kterém tým právě je · <span class="lks">4</span> zatím zavřený</p><p class="small">Čas běží od chvíle, kdy tým začal, a zahrnuje minuty navíc za nápovědy. Pořadí: nejdřív hotové týmy podle času, pak podle počtu zámků.</p>' +
+      '<section class="card"><div class="dash-sum"></div><div class="table-wrap"><table class="dash"><thead><tr><th>#</th><th>Tým</th><th>Strana</th><th>Zámky</th><th>Čas</th><th title="nápovědy (+1 min)">💡</th><th title="špatné odpovědi (+30 s)">❌</th><th>Hlášeno</th></tr></thead><tbody></tbody></table></div>' +
+      '<p class="small"><span class="lks ok">✓</span> otevřený zámek · <span class="lks cur">3</span> zámek, na kterém tým právě je · <span class="lks">4</span> zatím zavřený</p><p class="small">Čas běží od chvíle, kdy tým začal, a zahrnuje čas navíc: 💡 nápověda +1 min, ❌ špatná odpověď v zámcích 3–5 +30 s. Pořadí: nejdřív hotové týmy podle času, pak podle počtu zámků.</p>' +
       '<div class="btn-row"><button type="button" class="btn secondary newcode">Nový kód (další hodina)</button></div></section>' +
       '<p class="small center">Hlášení jdou přes veřejnou službu ntfy.sh. Obsahují jen název týmu, stranu, zámek, čas a počet nápověd. Kdo zná kód, může je číst.</p>';
     root.querySelector('.dash-link').textContent = link;
@@ -610,7 +630,7 @@
         for (var k = 1; k <= LOCKS; k++) locks += k < t.lock ? '<span class="lks ok" title="zámek ' + k + ' otevřený">✓</span>' : '<span class="lks' + (k === t.lock ? ' cur' : '') + '" title="zámek ' + k + (k === t.lock ? ' – tady tým je' : ' zavřený') + '">' + k + '</span>';
         var tt = timeOf(t), ago = Math.max(0, Math.round((now() - t.time) / 60));
         return '<tr class="' + (t.end ? 'fin' : '') + (tt > LIMIT ? ' late' : '') + '"><td>' + (i + 1) + '.</td><td class="tn">' + esc(t.team) + '</td><td>' + (t.role === 'utocnik' ? '🕶️' : '🛡️') + '</td>' +
-          '<td class="lk" title="' + (t.end ? 'hotovo' : 'u zámku ' + t.lock) + '">' + locks + (t.end ? ' 🏆' : '') + '</td><td class="mono">' + fmt(tt) + '</td><td>' + t.hints + '</td>' +
+          '<td class="lk" title="' + (t.end ? 'hotovo' : 'u zámku ' + t.lock) + '">' + locks + (t.end ? ' 🏆' : '') + '</td><td class="mono">' + fmt(tt) + '</td><td>' + t.hints + '</td><td>' + t.wrong + '</td>' +
           '<td class="small">' + (ago < 1 ? 'teď' : 'před ' + ago + ' min') + '</td></tr>';
       }).join('');
     }

@@ -132,4 +132,4 @@ Když hlášení neprojde, hra funguje dál a odeslání sama zkouší znovu. V 
 | 4 Pravý rozkaz | Digitální podpis (RSA pozpátku) | Pro každý rozkaz ověřit, zda podpis^e mod n = otisk. Pravý je právě jeden. Poznámka: malý klíč by šel rozložit, proto skutečné podpisy mají velké klíče (a nově postkvantové ML-DSA) |
 | 5 Trezor | Shrnutí | Roztřídit: Morseovka = kód, seznam = šifra, číslo dopisu = otisk, ověření rozkazu = podpis. Pak zadat 4 číslice ze zámků 1–4 |
 
-Nápověda přidá minutu k času týmu. Nápovědy po vyřešení zámku jsou zdarma. Na konci si tým může vytisknout vánoční certifikát s názvem týmu a časem.
+Nápověda přidá minutu k času týmu. Nápovědy po vyřešení zámku jsou zdarma. U zámků 3–5 (výběr odpovědi, třídění a kód trezoru) přidá každá špatná odpověď 30 sekund, aby se nevyplatilo zkoušet možnosti naslepo. Tým na to upozorní červený rámeček u zámku. V přehledu je počet špatných odpovědí ve sloupci ❌. Na konci si tým může vytisknout vánoční certifikát s názvem týmu a časem.
